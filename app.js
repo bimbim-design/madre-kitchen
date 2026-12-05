@@ -93,6 +93,13 @@
     });
     const out = [`Halo ${S.brand}! Saya mau ikut PO hari ${S.poDay}:`, "", ...lines, "", `Total: ${rp(total())}`];
     if (name) out.push(`Nama: ${name}`);
+    if (ship() === "kurir") {
+      out.push("Pengiriman: Kirim pakai kurir");
+      const addr = $("#buyer-addr").value.trim();
+      out.push(`Alamat: ${addr || "(nanti saya kirim di chat)"}`);
+    } else {
+      out.push(`Pengambilan: Pickup di ${S.location}`);
+    }
     if (note) out.push(`Catatan: ${note}`);
     return out.join("\n");
   }
@@ -117,7 +124,13 @@
     const b = e.target.closest("[data-q]");
     if (b) setQty(b.dataset.q, Number(b.dataset.d));
   });
-  ["#buyer-name", "#buyer-note"].forEach(q => $(q).addEventListener("input", () => { send.href = cart.length ? waLink(message()) : "#"; }));
+  const ship = () => ($('input[name="ship"]:checked') || {}).value || "pickup";
+  const refreshLink = () => { send.href = cart.length ? waLink(message()) : "#"; };
+  ["#buyer-name", "#buyer-note", "#buyer-addr"].forEach(q => $(q).addEventListener("input", refreshLink));
+  $$('input[name="ship"]').forEach(r => r.addEventListener("change", () => {
+    $("#addr-field").hidden = ship() !== "kurir";
+    refreshLink();
+  }));
 
   let lastFocus = null;
   function openCart() { lastFocus = document.activeElement; drawer.hidden = false; renderCart(); $(".icon-btn", drawer).focus(); document.body.style.overflow = "hidden"; }

@@ -146,12 +146,12 @@ h3{font-size:22px}
 .drawer{position:fixed;inset:0;z-index:50}
 .drawer[hidden]{display:none}
 .drawer-scrim{position:absolute;inset:0;background:rgba(20,17,16,.55)}
-.drawer-panel{position:absolute;right:0;top:0;bottom:0;width:min(440px,100%);background:var(--cream);border-left:2.5px solid var(--ink);display:flex;flex-direction:column;animation:slide .25s ease-out}
+.drawer-panel{position:absolute;right:0;top:0;bottom:0;width:min(440px,100%);background:var(--cream);border-left:2.5px solid var(--ink);display:flex;flex-direction:column;overflow-y:auto;animation:slide .25s ease-out}
 @keyframes slide{from{transform:translateX(100%)}}
 .drawer-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:2.5px solid var(--ink);background:var(--orange);color:var(--cream)}
 .drawer-head h2{font-size:30px}
 .icon-btn{width:44px;height:44px;border:2.5px solid var(--ink);border-radius:50%;background:var(--cream);font:700 24px/1 var(--body);cursor:pointer;color:var(--ink)}
-.drawer-body{flex:1;overflow:auto;padding:12px 20px}
+.drawer-body{flex:1 0 auto;padding:12px 20px}
 .empty{text-align:center;padding:48px 8px;color:var(--muted)}
 .empty b{display:block;font:400 26px/1.1 var(--display);color:var(--ink);margin-bottom:8px}
 .line{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-bottom:2px dashed rgba(20,17,16,.25)}
@@ -184,3 +184,14 @@ h3{font-size:22px}
   .price{font-size:20px}
   .add{width:100%}
 }
+
+/* Pilihan pickup / kurir */
+.ship{border:0;margin:0;padding:0;display:grid;gap:8px}
+.ship legend{font-weight:700;font-size:14px;margin-bottom:6px;padding:0}
+.opt{display:flex;align-items:center;gap:12px;padding:10px 14px;border:2px solid var(--ink);border-radius:14px;background:var(--cream);cursor:pointer}
+.opt input{width:20px;height:20px;accent-color:var(--ink);flex:none;margin:0}
+.opt span{display:grid}
+.opt small{color:var(--muted);font-size:13px}
+.opt:has(input:checked){background:var(--lime)}
+.opt:focus-within{outline:3px solid var(--pink);outline-offset:2px}
+.field[hidden]{display:none}
