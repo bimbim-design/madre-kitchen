@@ -19,12 +19,19 @@ window.SITE = {
   location: "Jatikramat, Bekasi",
   poDay: "Rabu",
 
-payment: {
-  bank: "BCA",
-  accountName: "Chairunnisa",
-  accountNumber: "7650457760",
-  note: "Mohon kirim bukti transfer ke WhatsApp Madre Kitchen ya. Terima kasih!"
-}
+  qris: {
+    payload: "00020101021126610016ID.CO.SHOPEE.WWW01189360091800224252490208224252490303UMI51440014ID.CO.QRIS.WWW0215ID10254427583850303UMI5204581253033605802ID5908By Madre6006BEKASI61051742162070703A016304C3B1",
+    mode: "dynamic",
+    merchant: "By Madre",
+    nmid: "ID1025442758385"
+  },
+
+  payment: {
+    bank: "BCA",
+    accountName: "Chairunnisa",
+    accountNumber: "7650457760",
+    note: "Mohon kirim bukti transfer ke WhatsApp Madre Kitchen ya. Terima kasih!"
+  }
 };
 
 window.PRODUCTS = [
