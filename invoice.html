@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Invoice — Madre Kitchen Admin</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE   back-office tool for one busy baker: calm, fast, no clutter
+IDEA    a kraft order slip that comes out of the Madre Kitchen box
+PICTURE the invoice itself, live, on the right; form on the left
+COLOUR  cream ground, ink text, orange header band on the invoice, lime for "Lunas"
+TYPE    Bagel Fat One for totals and headings, DM Sans everywhere else
+*/
+:root{--orange:#ec6c01;--lime:#bcf802;--pink:#e0509a;--ink:#141110;--cream:#fff8e7;--paper:#fffdf6;--muted:#5c524a;--line:#e3d7c0;
+  --display:"Bagel Fat One","Arial Black",system-ui,sans-serif;--body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.5 var(--body)}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;line-height:1.05}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.bar{display:flex;align-items:center;gap:16px;padding:12px max(4vw,16px);border-bottom:2.5px solid var(--ink);background:var(--paper)}
+.bar img{height:42px;width:auto}
+.bar h1{font-size:24px}
+.bar a{margin-left:auto;font-weight:700;font-size:14px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;padding:24px max(4vw,16px) 48px;max-width:1320px;margin:0 auto;align-items:start}
+@media (max-width:980px){.layout{grid-template-columns:1fr}}
+
+/* Form */
+.panel{display:grid;gap:18px}
+.card{background:var(--paper);border:2.5px solid var(--ink);border-radius:18px;padding:18px;box-shadow:5px 5px 0 var(--ink)}
+.card h2{font-size:22px;margin-bottom:12px}
+.hint{margin:0 0 10px;color:var(--muted);font-size:14px}
+label{display:grid;gap:4px;font-weight:700;font-size:14px}
+input,select,textarea{font-size:16px;font-weight:400;padding:10px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--cream);width:100%}
+textarea{resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:520px){.row,.row3{grid-template-columns:1fr}}
+.stack{display:grid;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border:2.5px solid var(--ink);border-radius:999px;background:var(--paper);font-weight:700;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn-ink{background:var(--ink);color:var(--cream)}
+.btn-lime{background:var(--lime)}
+.btn-sm{min-height:36px;padding:6px 12px;font-size:14px;box-shadow:2px 2px 0 var(--ink)}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.msg{font-size:14px;font-weight:700;margin:6px 0 0;min-height:1.2em}
+.msg.warn{color:#b3261e}
+.items{display:grid;gap:10px}
+.item{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1.2fr) 70px 40px;gap:8px;align-items:end;padding-bottom:10px;border-bottom:2px dashed var(--line)}
+.item .x{width:40px;height:44px;border:2px solid var(--ink);border-radius:12px;background:var(--cream);cursor:pointer;font-weight:700}
+.item small{grid-column:1/-1;color:var(--muted);font-size:13px}
+@media (max-width:520px){.item{grid-template-columns:minmax(0,1fr) 70px 40px}.item .v{grid-column:1/-1;grid-row:2}}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{display:flex;align-items:center;gap:8px;padding:8px 14px;border:2px solid var(--ink);border-radius:999px;background:var(--cream);cursor:pointer;font-size:14px}
+.seg input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
+.seg label:has(input:checked){background:var(--lime)}
+.warnbox{background:#ffe7e3;border:2px solid #b3261e;border-radius:12px;padding:10px 12px;font-size:14px;margin:0}
+.warnbox[hidden]{display:none}
+
+/* Invoice */
+.preview{position:sticky;top:16px;display:grid;gap:14px}
+@media (max-width:980px){.preview{position:static}}
+.inv{background:var(--paper);border:2.5px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:6px 6px 0 var(--ink);font-size:15px}
+.inv-head{background:var(--orange);color:var(--cream);padding:22px 24px;display:flex;justify-content:space-between;gap:16px;align-items:center;border-bottom:2.5px solid var(--ink)}
+.inv-head img{height:66px;width:auto}
+.inv-head .t{text-align:right}
+.inv-head h2{font-size:34px}
+.inv-head p{margin:4px 0 0;font-weight:700;font-size:14px}
+.inv-body{padding:20px 24px 24px;display:grid;gap:18px}
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.meta h4{margin:0 0 2px;font-size:12px;color:var(--muted);font-weight:700}
+.meta p{margin:0;font-weight:500;overflow-wrap:anywhere}
+.status{display:inline-block;padding:4px 12px;border:2px solid var(--ink);border-radius:999px;font-weight:700;font-size:13px;background:var(--cream)}
+.status.lunas{background:var(--lime)}
+.status.dp{background:#ffd9a8}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--muted);text-align:left;font-weight:700;padding:0 0 8px;border-bottom:2px solid var(--ink)}
+td{padding:10px 0;border-bottom:1.5px dashed var(--line);vertical-align:top}
+td small{display:block;color:var(--muted);font-size:13px}
+.num{text-align:right;white-space:nowrap}
+th.num{padding-left:10px}
+td.num{padding-left:10px}
+.totals{display:grid;gap:6px;margin-left:auto;width:min(100%,300px)}
+.totals div{display:flex;justify-content:space-between;gap:12px}
+.totals [hidden],.pay[hidden]{display:none}
+.totals .grand{border-top:2.5px solid var(--ink);padding-top:10px;margin-top:4px;align-items:center}
+.totals .grand strong{font:400 28px/1 var(--display);white-space:nowrap}
+.pay{background:var(--cream);border:2px solid var(--ink);border-radius:14px;padding:14px 16px}
+.pay h4{margin:0 0 6px;font-size:14px}
+.pay p{margin:2px 0}
+.pay .acc{font:400 22px/1.2 var(--display);letter-spacing:.02em}
+.inv-foot{text-align:center;font-size:13px;color:var(--muted);margin:0}
+.note-box{font-size:14px;margin:0;padding:10px 14px;border-left:4px solid var(--pink);background:#fff1f7}
+.note-box[hidden]{display:none}
+
+@media print{
+  @page{size:A5 portrait;margin:10mm}
+  body{background:#fff}
+  .bar,.panel,.preview-actions{display:none!important}
+  .layout{display:block;padding:0}
+  .preview{position:static}
+  .inv{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <img src="images/brand/logo.webp" alt="Madre Kitchen">
+  <h1>Bikin invoice</h1>
+  <a href="./">← Ke website</a>
+</header>
+
+<div class="layout">
+  <section class="panel" aria-label="Form invoice">
+    <div class="card">
+      <h2>1. Tempel pesan WA</h2>
+      <p class="hint">Copy pesan pesanan dari pembeli (yang diawali "Halo Madre Kitchen!"), tempel di sini, lalu klik Baca pesanan.</p>
+      <textarea id="paste" rows="6" placeholder="Halo Madre Kitchen! Saya mau ikut PO hari Rabu:&#10;&#10;- 2x Oatmeal Brownies Cup = Rp20.000&#10;..."></textarea>
+      <div class="actions" style="margin-top:10px">
+        <button type="button" class="btn btn-ink" id="parse">Baca pesanan</button>
+        <button type="button" class="btn" id="reset">Kosongkan semua</button>
+      </div>
+      <p class="msg" id="parse-msg" role="status"></p>
+    </div>
+
+    <div class="card stack">
+      <h2>2. Data pembeli</h2>
+      <div class="row">
+        <label>Nomor invoice<input id="no" type="text"></label>
+        <label>Tanggal<input id="date" type="date"></label>
+      </div>
+      <div class="row">
+        <label>Nama pembeli<input id="name" type="text" autocomplete="off"></label>
+        <label>No. WA pembeli (opsional)<input id="phone" type="tel" inputmode="tel" autocomplete="off"></label>
+      </div>
+      <div>
+        <p style="margin:0 0 6px;font-weight:700;font-size:14px">Cara terima</p>
+        <div class="seg" role="radiogroup" aria-label="Cara terima">
+          <label><input type="radio" name="ship" value="pickup" checked>Pickup</label>
+          <label><input type="radio" name="ship" value="kurir">Kurir</label>
+        </div>
+      </div>
+      <label id="addr-wrap" hidden>Alamat<textarea id="addr" rows="2"></textarea></label>
+      <label>Catatan<input id="note" type="text"></label>
+    </div>
+
+    <div class="card stack">
+      <h2>3. Item pesanan</h2>
+      <div class="items" id="items"></div>
+      <div class="actions"><button type="button" class="btn btn-sm" id="add-item">+ Tambah item</button></div>
+    </div>
+
+    <div class="card stack">
+      <h2>4. Ongkir, diskon, status</h2>
+      <div class="row3">
+        <label>Ongkir (Rp)<input id="ongkir" type="number" min="0" step="500" inputmode="numeric" value="0"></label>
+        <label>Diskon (Rp)<input id="diskon" type="number" min="0" step="500" inputmode="numeric" value="0"></label>
+        <label>DP dibayar (Rp)<input id="dp" type="number" min="0" step="500" inputmode="numeric" value="0"></label>
+      </div>
+      <div>
+        <p style="margin:0 0 6px;font-weight:700;font-size:14px">Status pembayaran</p>
+        <div class="seg" role="radiogroup" aria-label="Status pembayaran">
+          <label><input type="radio" name="status" value="belum" checked>Belum bayar</label>
+          <label><input type="radio" name="status" value="dp">DP</label>
+          <label><input type="radio" name="status" value="lunas">Lunas</label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="preview" aria-label="Pratinjau invoice">
+    <p class="warnbox" id="pay-warn" hidden>Nomor rekening belum diisi. Isi dulu di <b>data/products.js</b> bagian <b>payment</b>.</p>
+    <div class="inv" id="invoice">
+      <div class="inv-head">
+        <img src="images/brand/logo-cream.webp" alt="Madre Kitchen">
+        <div class="t"><h2>Invoice</h2><p id="v-no"></p></div>
+      </div>
+      <div class="inv-body">
+        <div class="meta">
+          <div><h4>Untuk</h4><p id="v-name"></p><p id="v-phone"></p></div>
+          <div><h4>Tanggal</h4><p id="v-date"></p></div>
+          <div><h4>Cara terima</h4><p id="v-ship"></p></div>
+          <div><h4>Status</h4><span class="status" id="v-status"></span></div>
+        </div>
+        <table>
+          <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Harga</th><th class="num">Subtotal</th></tr></thead>
+          <tbody id="v-items"></tbody>
+        </table>
+        <div class="totals">
+          <div><span>Subtotal</span><span id="v-sub"></span></div>
+          <div id="r-ongkir"><span>Ongkir</span><span id="v-ongkir"></span></div>
+          <div id="r-diskon"><span>Diskon</span><span id="v-diskon"></span></div>
+          <div class="grand"><span>Total</span><strong id="v-total"></strong></div>
+          <div id="r-dp"><span>Sudah dibayar (DP)</span><span id="v-dp"></span></div>
+          <div id="r-sisa"><b>Sisa bayar</b><b id="v-sisa"></b></div>
+        </div>
+        <p class="note-box" id="v-note" hidden></p>
+        <div class="pay" id="v-pay">
+          <h4>Pembayaran via transfer</h4>
+          <p id="v-bank"></p>
+          <p class="acc" id="v-acc"></p>
+          <p id="v-accname"></p>
+          <p style="margin-top:8px;font-size:14px" id="v-paynote"></p>
+        </div>
+        <p class="inv-foot" id="v-foot"></p>
+      </div>
+    </div>
+    <div class="actions preview-actions">
+      <button type="button" class="btn btn-lime" id="dl-png">Download PNG</button>
+      <button type="button" class="btn" id="dl-pdf">Simpan PDF</button>
+      <button type="button" class="btn" id="copy-txt">Copy ringkasan teks</button>
+    </div>
+    <p class="msg preview-actions" id="out-msg" role="status"></p>
+  </section>
+</div>
+
+<script src="data/products.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+<script>
+{
+  const S = window.SITE, P = window.PRODUCTS;
+  const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const rp = n => "Rp" + Math.round(Number(n) || 0).toLocaleString("id-ID");
+  const num = s => Number(String(s).replace(/[^\d]/g, "")) || 0;
+  const pad = n => String(n).padStart(2, "0");
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const newNo = () => { const d = new Date(); return `MK-${pad(d.getDate())}${pad(d.getMonth() + 1)}-${pad(d.getHours())}${pad(d.getMinutes())}`; };
+  const fmtDate = s => { if (!s) return "-"; const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }); };
+  const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  const blank = () => ({ no: newNo(), date: today(), name: "", phone: "", ship: "pickup", addr: "", note: "", items: [], ongkir: 0, diskon: 0, dp: 0, status: "belum" });
+  let st = blank();
+  try { const saved = JSON.parse(localStorage.getItem("madre-invoice") || "null"); if (saved && saved.items) st = { ...blank(), ...saved }; } catch (e) {}
+  const persist = () => { try { localStorage.setItem("madre-invoice", JSON.stringify(st)); } catch (e) {} };
+
+  /* ---------- Baca pesan WA ---------- */
+  function findProduct(name) {
+    const n = norm(name);
+    return P.find(p => norm(p.name) === n) || P.find(p => n.includes(norm(p.name)) || norm(p.name).includes(n));
+  }
+  function parse(text) {
+    const items = [], unknown = [];
+    let name = "", ship = "", addr = "", note = "";
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.trim();
+      const m = line.match(/^[-•*]\s*(\d+)\s*x\s*(.+?)(?:\s*\(([^)]+)\))?\s*=\s*Rp\s*([\d.,]+)/i);
+      if (m) {
+        const qty = +m[1], label = m[2].trim(), variant = (m[3] || "").trim(), lineTotal = num(m[4]);
+        const p = findProduct(label);
+        if (!p) unknown.push(label);
+        items.push({ id: p ? p.id : "", name: p ? p.name : label, variant, qty, price: Math.round(lineTotal / qty) });
+        continue;
+      }
+      let k;
+      if ((k = line.match(/^Nama\s*:\s*(.+)/i))) name = k[1].trim();
+      else if (/^Pengiriman\s*:/i.test(line)) ship = "kurir";
+      else if (/^Pengambilan\s*:/i.test(line)) ship = "pickup";
+      else if ((k = line.match(/^Alamat\s*:\s*(.+)/i))) addr = k[1].replace(/^\(nanti.*\)$/i, "").trim();
+      else if ((k = line.match(/^Catatan\s*:\s*(.+)/i))) note = k[1].trim();
+    }
+    return { items, unknown, name, ship, addr, note };
+  }
+  $("#parse").addEventListener("click", () => {
+    const r = parse($("#paste").value), msg = $("#parse-msg");
+    if (!r.items.length) { msg.className = "msg warn"; msg.textContent = "Nggak ketemu item. Pastikan formatnya '- 2x Nama Produk = Rp20.000'."; return; }
+    st = { ...blank(), items: r.items, name: r.name, ship: r.ship || "pickup", addr: r.addr, note: r.note };
+    persist(); fillForm(); render();
+    msg.className = r.unknown.length ? "msg warn" : "msg";
+    msg.textContent = `${r.items.length} item terbaca.` + (r.unknown.length ? ` Cek lagi: "${r.unknown.join('", "')}" nggak ada di daftar produk.` : " Cek ongkir dan status di bawah.");
+  });
+  $("#reset").addEventListener("click", () => { st = blank(); $("#paste").value = ""; $("#parse-msg").textContent = ""; persist(); fillForm(); render(); });
+
+  /* ---------- Form ---------- */
+  const fields = ["no", "date", "name", "phone", "addr", "note", "ongkir", "diskon", "dp"];
+  function fillForm() {
+    fields.forEach(f => $("#" + f).value = st[f] ?? "");
+    $$('input[name="ship"]').forEach(r => r.checked = r.value === st.ship);
+    $$('input[name="status"]').forEach(r => r.checked = r.value === st.status);
+    $("#addr-wrap").hidden = st.ship !== "kurir";
+    renderItems();
+  }
+  fields.forEach(f => $("#" + f).addEventListener("input", e => {
+    st[f] = ["ongkir", "diskon", "dp"].includes(f) ? num(e.target.value) : e.target.value;
+    persist(); render();
+  }));
+  $$('input[name="ship"]').forEach(r => r.addEventListener("change", () => { st.ship = r.value; $("#addr-wrap").hidden = st.ship !== "kurir"; persist(); render(); }));
+  $$('input[name="status"]').forEach(r => r.addEventListener("change", () => { st.status = r.value; persist(); render(); }));
+
+  const productOptions = sel => `<option value="">— pilih produk —</option>` + P.map(p => `<option value="${esc(p.id)}"${p.id === sel ? " selected" : ""}>${esc(p.name)}${p.badge ? " · " + esc(p.badge) : ""}</option>`).join("");
+  function renderItems() {
+    $("#items").innerHTML = st.items.map((it, i) => {
+      const p = P.find(x => x.id === it.id);
+      const vSel = p && p.variants ? `<label class="v">Varian<select data-i="${i}" data-k="variant">${p.variants.map(v => `<option${v.label === it.variant ? " selected" : ""}>${esc(v.label)}</option>`).join("")}</select></label>`
+        : `<label class="v">Harga satuan<input data-i="${i}" data-k="price" type="number" min="0" step="500" inputmode="numeric" value="${esc(it.price)}"></label>`;
+      return `<div class="item">
+        <label>Produk<select data-i="${i}" data-k="id">${productOptions(it.id)}${!p && it.name ? `<option value="" selected>${esc(it.name)} (manual)</option>` : ""}</select></label>
+        ${vSel}
+        <label>Qty<input data-i="${i}" data-k="qty" type="number" min="1" inputmode="numeric" value="${esc(it.qty)}"></label>
+        <button type="button" class="x" data-del="${i}" aria-label="Hapus item">×</button>
+        ${p && p.variants ? `<small>Harga satuan ${rp(it.price)}</small>` : ""}
+      </div>`;
+    }).join("") || `<p class="hint">Belum ada item. Tempel pesan WA di atas atau tambah manual.</p>`;
+  }
+  $("#items").addEventListener("change", e => {
+    const el = e.target, i = +el.dataset.i, k = el.dataset.k; if (isNaN(i)) return;
+    const it = st.items[i];
+    if (k === "id") {
+      const p = P.find(x => x.id === el.value);
+      if (p) { it.id = p.id; it.name = p.name; it.variant = p.variants ? p.variants[0].label : ""; it.price = p.variants ? p.variants[0].price : p.price; }
+      renderItems();
+    } else if (k === "variant") {
+      const p = P.find(x => x.id === it.id); it.variant = el.value; it.price = p.variants.find(v => v.label === el.value).price; renderItems();
+    }
+    persist(); render();
+  });
+  $("#items").addEventListener("input", e => {
+    const el = e.target, i = +el.dataset.i, k = el.dataset.k; if (isNaN(i) || !["qty", "price"].includes(k)) return;
+    st.items[i][k] = k === "qty" ? Math.max(1, num(el.value)) : num(el.value);
+    persist(); render();
+  });
+  $("#items").addEventListener("click", e => {
+    const b = e.target.closest("[data-del]"); if (!b) return;
+    st.items.splice(+b.dataset.del, 1); persist(); renderItems(); render();
+  });
+  $("#add-item").addEventListener("click", () => { const p = P[0]; st.items.push({ id: "", name: "", variant: "", qty: 1, price: 0 }); persist(); renderItems(); render(); });
+
+  /* ---------- Pratinjau ---------- */
+  const calc = () => {
+    const sub = st.items.reduce((t, it) => t + it.price * it.qty, 0);
+    const total = Math.max(0, sub + (+st.ongkir || 0) - (+st.diskon || 0));
+    const paid = st.status === "lunas" ? total : st.status === "dp" ? (+st.dp || 0) : 0;
+    return { sub, total, paid, sisa: Math.max(0, total - paid) };
+  };
+  const statusLabel = { belum: "Belum bayar", dp: "DP", lunas: "Lunas" };
+  function render() {
+    const c = calc(), pay = S.payment || {};
+    $("#v-no").textContent = st.no || "-";
+    $("#v-name").textContent = st.name || "-";
+    $("#v-phone").textContent = st.phone || "";
+    $("#v-date").textContent = fmtDate(st.date);
+    $("#v-ship").textContent = st.ship === "kurir" ? "Kirim pakai kurir" + (st.addr ? " — " + st.addr : "") : `Pickup di ${S.location}`;
+    const vs = $("#v-status"); vs.textContent = statusLabel[st.status]; vs.className = "status " + st.status;
+    $("#v-items").innerHTML = st.items.filter(it => it.name).map(it => `<tr>
+      <td>${esc(it.name)}${it.variant ? `<small>${esc(it.variant)}</small>` : ""}</td>
+      <td class="num">${esc(it.qty)}</td><td class="num">${rp(it.price)}</td><td class="num">${rp(it.price * it.qty)}</td></tr>`).join("")
+      || `<tr><td colspan="4" style="color:var(--muted)">Belum ada item</td></tr>`;
+    $("#v-sub").textContent = rp(c.sub);
+    $("#r-ongkir").hidden = !(+st.ongkir); $("#v-ongkir").textContent = rp(st.ongkir);
+    $("#r-diskon").hidden = !(+st.diskon); $("#v-diskon").textContent = "−" + rp(st.diskon);
+    $("#v-total").textContent = rp(c.total);
+    $("#r-dp").hidden = st.status !== "dp"; $("#v-dp").textContent = rp(c.paid);
+    $("#r-sisa").hidden = st.status !== "dp"; $("#v-sisa").textContent = rp(c.sisa);
+    const nb = $("#v-note"); nb.hidden = !st.note; nb.textContent = st.note ? "Catatan: " + st.note : "";
+    $("#v-pay").hidden = st.status === "lunas";
+    $("#v-bank").textContent = pay.bank || "";
+    $("#v-acc").textContent = pay.accountNumber || "";
+    $("#v-accname").textContent = pay.accountName ? "a.n. " + pay.accountName : "";
+    $("#v-paynote").textContent = pay.note || "";
+    $("#pay-warn").hidden = !/ISI|NAMA PEMILIK/i.test((pay.accountNumber || "") + (pay.accountName || ""));
+    $("#v-foot").textContent = `${S.brand} · ${S.location} · WA ${S.whatsappDisplay} · IG @${S.instagram}`;
+  }
+
+  /* ---------- Output ---------- */
+  const out = (t, warn) => { const m = $("#out-msg"); m.className = "msg" + (warn ? " warn" : ""); m.textContent = t; };
+  const fileBase = () => (st.no || "invoice").replace(/[^\w-]+/g, "_") + (st.name ? "_" + st.name.replace(/[^\w]+/g, "_") : "");
+  $("#dl-png").addEventListener("click", async () => {
+    if (typeof html2canvas !== "function") { out("Library gambar belum termuat. Cek koneksi internet lalu coba lagi.", true); return; }
+    out("Lagi bikin gambar…");
+    try {
+      await document.fonts.ready;
+      const canvas = await html2canvas($("#invoice"), { scale: 2, backgroundColor: null, useCORS: true });
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png"); a.download = fileBase() + ".png";
+      document.body.appendChild(a); a.click(); a.remove();
+      out("PNG terdownload. Kirim ke pembeli lewat WA.");
+    } catch (e) { out("Gagal bikin gambar: " + e.message, true); }
+  });
+  $("#dl-pdf").addEventListener("click", () => {
+    const t = document.title; document.title = fileBase();
+    try { window.print(); } catch (e) { out("Browser ini nggak bisa print dari sini.", true); }
+    document.title = t;
+  });
+  $("#copy-txt").addEventListener("click", async () => {
+    const c = calc(), pay = S.payment || {};
+    const lines = [`*Invoice ${S.brand}*`, `No: ${st.no}`, `Tanggal: ${fmtDate(st.date)}`, `Untuk: ${st.name || "-"}`, "",
+      ...st.items.filter(it => it.name).map(it => `- ${it.qty}x ${it.name}${it.variant ? " (" + it.variant + ")" : ""} = ${rp(it.price * it.qty)}`), "",
+      `Subtotal: ${rp(c.sub)}`];
+    if (+st.ongkir) lines.push(`Ongkir: ${rp(st.ongkir)}`);
+    if (+st.diskon) lines.push(`Diskon: -${rp(st.diskon)}`);
+    lines.push(`*Total: ${rp(c.total)}*`);
+    if (st.status === "dp") lines.push(`DP: ${rp(c.paid)}`, `*Sisa: ${rp(c.sisa)}*`);
+    lines.push(`Status: ${statusLabel[st.status]}`);
+    if (st.status !== "lunas" && pay.accountNumber) lines.push("", `Transfer ke ${pay.bank} ${pay.accountNumber} a.n. ${pay.accountName}`);
+    try { await navigator.clipboard.writeText(lines.join("\n")); out("Ringkasan tersalin. Tinggal paste di WA."); }
+    catch (e) { out("Gagal menyalin otomatis. Coba lagi, atau pakai PNG.", true); }
+  });
+
+  fillForm(); render();
+}
+</script>
+</body>
+</html>
