@@ -98,6 +98,12 @@ td.num{padding-left:10px}
 .pay h4{margin:0 0 6px;font-size:14px}
 .pay p{margin:2px 0}
 .pay .acc{font:400 22px/1.2 var(--display);letter-spacing:.02em}
+.pay-grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.pay-qr{width:150px;text-align:center}
+.pay-qr .qr{width:150px;height:150px;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:#fff}
+.pay-qr .qr img{width:100%;height:100%;display:block}
+.qr-cap{margin:6px 0 0;font-size:12px}
+@media (max-width:420px){.pay-grid{grid-template-columns:1fr}.pay-qr{margin:0 auto}}
 .inv-foot{text-align:center;font-size:13px;color:var(--muted);margin:0}
 .note-box{font-size:14px;margin:0;padding:10px 14px;border-left:4px solid var(--pink);background:#fff1f7}
 .note-box[hidden]{display:none}
@@ -178,7 +184,7 @@ td.num{padding-left:10px}
   </section>
 
   <section class="preview" aria-label="Pratinjau invoice">
-    <p class="warnbox" id="pay-warn" hidden>Nomor rekening belum diisi. Isi dulu di <b>data/products.js</b> bagian <b>payment</b>.</p>
+    <p class="warnbox" id="pay-warn" hidden>Info pembayaran belum ada. Isi QRIS atau nomor rekening di <b>data/products.js</b>.</p>
     <div class="inv" id="invoice">
       <div class="inv-head">
         <img src="images/brand/logo-cream.webp" alt="Madre Kitchen">
@@ -205,11 +211,23 @@ td.num{padding-left:10px}
         </div>
         <p class="note-box" id="v-note" hidden></p>
         <div class="pay" id="v-pay">
-          <h4>Pembayaran via transfer</h4>
-          <p id="v-bank"></p>
-          <p class="acc" id="v-acc"></p>
-          <p id="v-accname"></p>
-          <p style="margin-top:8px;font-size:14px" id="v-paynote"></p>
+          <div class="pay-grid">
+            <div class="pay-qr" id="v-qr-wrap">
+              <div class="qr" id="v-qr"></div>
+              <p class="qr-cap">Scan QRIS <b id="v-qr-amt"></b></p>
+            </div>
+            <div>
+              <h4 id="v-pay-title">Cara bayar</h4>
+              <p id="v-qr-line"></p>
+              <div id="v-bank-wrap">
+                <p style="margin-top:8px"><b>Atau transfer bank</b></p>
+                <p id="v-bank"></p>
+                <p class="acc" id="v-acc"></p>
+                <p id="v-accname"></p>
+              </div>
+              <p style="margin-top:8px;font-size:14px" id="v-paynote"></p>
+            </div>
+          </div>
         </div>
         <p class="inv-foot" id="v-foot"></p>
       </div>
@@ -224,6 +242,8 @@ td.num{padding-left:10px}
 </div>
 
 <script src="data/products.js"></script>
+<script src="qr.js"></script>
+<script src="qris.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 <script>
 {
@@ -250,7 +270,7 @@ td.num{padding-left:10px}
   }
   function parse(text) {
     const items = [], unknown = [];
-    let name = "", ship = "", addr = "", note = "";
+    let name = "", ship = "", addr = "", note = "", code = "", paidQris = false;
     for (const raw of text.split(/\r?\n/)) {
       const line = raw.trim();
       const m = line.match(/^[-•*]\s*(\d+)\s*x\s*(.+?)(?:\s*\(([^)]+)\))?\s*=\s*Rp\s*([\d.,]+)/i);
@@ -267,16 +287,19 @@ td.num{padding-left:10px}
       else if (/^Pengambilan\s*:/i.test(line)) ship = "pickup";
       else if ((k = line.match(/^Alamat\s*:\s*(.+)/i))) addr = k[1].replace(/^\(nanti.*\)$/i, "").trim();
       else if ((k = line.match(/^Catatan\s*:\s*(.+)/i))) note = k[1].trim();
+      else if ((k = line.match(/^Kode pesanan\s*:\s*(\S+)/i))) code = k[1].trim();
+      else if (/^Pembayaran\s*:.*QRIS/i.test(line)) paidQris = true;
     }
-    return { items, unknown, name, ship, addr, note };
+    return { items, unknown, name, ship, addr, note, code, paidQris };
   }
   $("#parse").addEventListener("click", () => {
     const r = parse($("#paste").value), msg = $("#parse-msg");
     if (!r.items.length) { msg.className = "msg warn"; msg.textContent = "Nggak ketemu item. Pastikan formatnya '- 2x Nama Produk = Rp20.000'."; return; }
-    st = { ...blank(), items: r.items, name: r.name, ship: r.ship || "pickup", addr: r.addr, note: r.note };
+    st = { ...blank(), items: r.items, name: r.name, ship: r.ship || "pickup", addr: r.addr, note: r.note, ...(r.code ? { no: r.code } : {}) };
     persist(); fillForm(); render();
     msg.className = r.unknown.length ? "msg warn" : "msg";
-    msg.textContent = `${r.items.length} item terbaca.` + (r.unknown.length ? ` Cek lagi: "${r.unknown.join('", "')}" nggak ada di daftar produk.` : " Cek ongkir dan status di bawah.");
+    msg.textContent = `${r.items.length} item terbaca.` + (r.unknown.length ? ` Cek lagi: "${r.unknown.join('", "')}" nggak ada di daftar produk.` : " Cek ongkir dan status di bawah.")
+      + (r.paidQris ? " Pembeli bilang sudah bayar via QRIS: cek mutasi dulu, baru pilih Lunas." : "");
   });
   $("#reset").addEventListener("click", () => { st = blank(); $("#paste").value = ""; $("#parse-msg").textContent = ""; persist(); fillForm(); render(); });
 
@@ -342,6 +365,7 @@ td.num{padding-left:10px}
     return { sub, total, paid, sisa: Math.max(0, total - paid) };
   };
   const statusLabel = { belum: "Belum bayar", dp: "DP", lunas: "Lunas" };
+  let lastQR = "";
   function render() {
     const c = calc(), pay = S.payment || {};
     $("#v-no").textContent = st.no || "-";
@@ -361,12 +385,25 @@ td.num{padding-left:10px}
     $("#r-dp").hidden = st.status !== "dp"; $("#v-dp").textContent = rp(c.paid);
     $("#r-sisa").hidden = st.status !== "dp"; $("#v-sisa").textContent = rp(c.sisa);
     const nb = $("#v-note"); nb.hidden = !st.note; nb.textContent = st.note ? "Catatan: " + st.note : "";
-    $("#v-pay").hidden = st.status === "lunas";
+    const Q = S.qris || {}, QR = window.MadreQRIS;
+    const qrisOK = !!(QR && window.MadreQR && QR.valid(Q.payload));
+    const bankOK = !!pay.accountNumber && !/ISI|NAMA PEMILIK/i.test((pay.accountNumber || "") + (pay.accountName || ""));
+    const due = st.status === "dp" ? c.sisa : c.total;
+    $("#v-pay").hidden = st.status === "lunas" || (!qrisOK && !bankOK);
+    $("#v-qr-wrap").hidden = !qrisOK || !due;
+    if (qrisOK && due) {
+      const txt = Q.mode === "static" ? Q.payload : QR.dynamic(Q.payload, due);
+      if (txt !== lastQR) { $("#v-qr").innerHTML = `<img src="${QR.png(txt, 600)}" alt="QRIS ${esc(Q.merchant || "")}">`; lastQR = txt; }
+      $("#v-qr-amt").textContent = rp(due);
+    }
+    $("#v-pay-title").textContent = st.status === "dp" ? `Sisa bayar ${rp(due)}` : `Total bayar ${rp(due)}`;
+    $("#v-qr-line").textContent = qrisOK ? (Q.mode === "static" ? `Scan QRIS ${Q.merchant || ""}, masukkan nominal ${rp(due)}.` : `Scan QRIS ${Q.merchant || ""}, nominal sudah terisi otomatis.`) : "";
+    $("#v-bank-wrap").hidden = !bankOK;
     $("#v-bank").textContent = pay.bank || "";
     $("#v-acc").textContent = pay.accountNumber || "";
     $("#v-accname").textContent = pay.accountName ? "a.n. " + pay.accountName : "";
     $("#v-paynote").textContent = pay.note || "";
-    $("#pay-warn").hidden = !/ISI|NAMA PEMILIK/i.test((pay.accountNumber || "") + (pay.accountName || ""));
+    $("#pay-warn").hidden = qrisOK || bankOK;
     $("#v-foot").textContent = `${S.brand} · ${S.location} · WA ${S.whatsappDisplay} · IG @${S.instagram}`;
   }
 
@@ -400,7 +437,10 @@ td.num{padding-left:10px}
     lines.push(`*Total: ${rp(c.total)}*`);
     if (st.status === "dp") lines.push(`DP: ${rp(c.paid)}`, `*Sisa: ${rp(c.sisa)}*`);
     lines.push(`Status: ${statusLabel[st.status]}`);
-    if (st.status !== "lunas" && pay.accountNumber) lines.push("", `Transfer ke ${pay.bank} ${pay.accountNumber} a.n. ${pay.accountName}`);
+    if (st.status !== "lunas") {
+      if (S.qris && S.qris.payload) lines.push("", "Bayar via QRIS: scan QR di gambar invoice.");
+      if (pay.accountNumber && !/ISI/i.test(pay.accountNumber)) lines.push(`Atau transfer ke ${pay.bank} ${pay.accountNumber} a.n. ${pay.accountName}`);
+    }
     try { await navigator.clipboard.writeText(lines.join("\n")); out("Ringkasan tersalin. Tinggal paste di WA."); }
     catch (e) { out("Gagal menyalin otomatis. Coba lagi, atau pakai PNG.", true); }
   });

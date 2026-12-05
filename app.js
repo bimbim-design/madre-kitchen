@@ -6,6 +6,19 @@
   const rp = n => "Rp" + Number(n).toLocaleString("id-ID");
   const waLink = text => `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(text)}`;
 
+  /* ---------- Analytics (Google Analytics 4, opsional) ----------
+     Aktif kalau SITE.gaId diisi di data/products.js, contoh "G-ABC123XYZ". */
+  if (S.gaId && /^G-[A-Z0-9]+$/i.test(S.gaId)) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag("js", new Date());
+    gtag("config", S.gaId);
+    const g = document.createElement("script");
+    g.async = true; g.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(S.gaId);
+    document.head.appendChild(g);
+  }
+  const track = (name, params = {}) => { try { if (typeof window.gtag === "function") window.gtag("event", name, params); } catch (e) {} };
+
   /* ---------- Keranjang (disimpan di browser pengunjung) ---------- */
   let cart = [];
   try { cart = JSON.parse(localStorage.getItem("madre-cart") || "[]"); } catch (e) { cart = []; }
@@ -20,6 +33,8 @@
   const count = () => cart.reduce((t, l) => t + l.q, 0);
 
   function add(id, v) {
+    const p0 = byId(id);
+    track("add_to_cart", { currency: "IDR", value: priceOf(p0, v), items: [{ item_id: id, item_name: p0.name, item_variant: v || undefined, item_category: p0.category, price: priceOf(p0, v), quantity: 1 }] });
     const k = lineKey(id, v);
     const l = cart.find(x => lineKey(x.id, x.v) === k);
     l ? l.q++ : cart.push({ id, v: v || "", q: 1 });
@@ -81,6 +96,7 @@
   $$(".tab").forEach(t => t.addEventListener("click", () => {
     $$(".tab").forEach(x => x.setAttribute("aria-selected", x === t));
     renderGrid(t.dataset.filter);
+    track("filter_menu", { kategori: t.dataset.filter });
   }));
 
   /* ---------- Drawer keranjang ---------- */
@@ -91,7 +107,7 @@
       const p = byId(l.id);
       return `- ${l.q}x ${p.name}${l.v ? " (" + l.v + ")" : ""} = ${rp(priceOf(p, l.v) * l.q)}`;
     });
-    const out = [`Halo ${S.brand}! Saya mau ikut PO hari ${S.poDay}:`, "", ...lines, "", `Total: ${rp(total())}`];
+    const out = [`Halo ${S.brand}! Saya mau ikut PO hari ${S.poDay}:`, "", ...lines, "", `Total: ${rp(total())}`, `Kode pesanan: ${orderCode()}`];
     if (name) out.push(`Nama: ${name}`);
     if (ship() === "kurir") {
       out.push("Pengiriman: Kirim pakai kurir");
@@ -101,6 +117,9 @@
       out.push(`Pengambilan: Pickup di ${S.location}`);
     }
     if (note) out.push(`Catatan: ${note}`);
+    out.push(payMode() === "qris"
+      ? `Pembayaran: sudah bayar via QRIS ${rp(total())} (bukti transfer saya lampirkan)`
+      : "Pembayaran: bayar nanti, tunggu konfirmasi admin");
     return out.join("\n");
   }
   function renderCart() {
@@ -119,21 +138,72 @@
     }).join("") : `<div class="empty"><b>Keranjang masih kosong</b>Pilih menu dulu, nanti pesanannya muncul di sini.</div>`;
     send.setAttribute("aria-disabled", cart.length ? "false" : "true");
     send.href = cart.length ? waLink(message()) : "#";
+    if (!drawer.hidden) updatePay();
   }
   items.addEventListener("click", e => {
     const b = e.target.closest("[data-q]");
     if (b) setQty(b.dataset.q, Number(b.dataset.d));
   });
   const ship = () => ($('input[name="ship"]:checked') || {}).value || "pickup";
+
+  /* ---------- QRIS ---------- */
+  const Q = S.qris || {}, QR = window.MadreQRIS;
+  const qrisOK = !!(QR && window.MadreQR && QR.valid(Q.payload));
+  let code = "";
+  const pad = n => String(n).padStart(2, "0");
+  const orderCode = () => {
+    if (!code) { const d = new Date(); code = `MK-${pad(d.getDate())}${pad(d.getMonth() + 1)}-${pad(d.getHours())}${pad(d.getMinutes())}`; }
+    return code;
+  };
+  const payMode = () => (!qrisOK || ship() === "kurir") ? "later" : (($('input[name="pay"]:checked') || {}).value || "qris");
+  const qrText = () => Q.mode === "static" ? Q.payload : QR.dynamic(Q.payload, total());
+  let lastQR = "";
+  function updatePay() {
+    const kurir = ship() === "kurir", mode = payMode();
+    $("#pay-field").hidden = !qrisOK || kurir;
+    $("#pay-kurir-hint").hidden = !qrisOK || !kurir;
+    $("#qris-box").hidden = mode !== "qris" || !cart.length;
+    send.textContent = mode === "qris" ? "Sudah bayar, kirim pesanan via WA" : "Kirim pesanan via WhatsApp";
+    $("#drawer-note").textContent = mode === "qris"
+      ? "Setelah chat terbuka, lampirkan screenshot bukti bayar ya."
+      : "Jadwal pickup dan ongkir kurir dikonfirmasi admin di WhatsApp.";
+    if (mode !== "qris" || !cart.length) return;
+    const txt = qrText();
+    if (txt !== lastQR) { $("#qris-img").innerHTML = QR.svg(txt, "QRIS " + (Q.merchant || S.brand)); lastQR = txt; }
+    $("#qris-amount").textContent = rp(total());
+    $("#qris-merchant").textContent = Q.merchant || S.brand;
+    $("#order-code").textContent = orderCode();
+    $("#qris-tip").textContent = Q.mode === "static"
+      ? `Masukkan nominal ${rp(total())} saat bayar. Bayar dari HP ini? Simpan gambar QR, lalu pilih "upload dari galeri" di aplikasi pembayaranmu.`
+      : `Nominal sudah otomatis terisi. Bayar dari HP ini? Simpan gambar QR, lalu pilih "upload dari galeri" di aplikasi pembayaranmu.`;
+  }
+  $$('input[name="pay"]').forEach(r => r.addEventListener("change", () => { updatePay(); send.href = cart.length ? waLink(message()) : "#"; }));
+  $("#qris-save").addEventListener("click", () => {
+    if (!qrisOK || !cart.length) return;
+    try {
+      const a = document.createElement("a");
+      a.href = QR.png(qrText(), 900); a.download = `QRIS-${orderCode()}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      track("simpan_qris", { currency: "IDR", value: total() });
+    } catch (e) {}
+  });
   const refreshLink = () => { send.href = cart.length ? waLink(message()) : "#"; };
   ["#buyer-name", "#buyer-note", "#buyer-addr"].forEach(q => $(q).addEventListener("input", refreshLink));
+  send.addEventListener("click", () => {
+    if (!cart.length) return;
+    track("kirim_pesanan_wa", {
+      currency: "IDR", value: total(), jumlah_item: count(), cara_terima: ship(), pembayaran: payMode(), kode_pesanan: orderCode(),
+      items: cart.map(l => { const p = byId(l.id); return { item_id: l.id, item_name: p.name, item_variant: l.v || undefined, price: priceOf(p, l.v), quantity: l.q }; })
+    });
+  });
   $$('input[name="ship"]').forEach(r => r.addEventListener("change", () => {
     $("#addr-field").hidden = ship() !== "kurir";
+    updatePay();
     refreshLink();
   }));
 
   let lastFocus = null;
-  function openCart() { lastFocus = document.activeElement; drawer.hidden = false; renderCart(); $(".icon-btn", drawer).focus(); document.body.style.overflow = "hidden"; }
+  function openCart() { track("view_cart", { currency: "IDR", value: total(), jumlah_item: count() }); lastFocus = document.activeElement; drawer.hidden = false; renderCart(); $(".icon-btn", drawer).focus(); document.body.style.overflow = "hidden"; }
   function closeCart() { drawer.hidden = true; renderCart(); document.body.style.overflow = ""; if (lastFocus) lastFocus.focus(); }
   $$("[data-open-cart]").forEach(b => b.addEventListener("click", openCart));
   $$("[data-close-cart]").forEach(b => b.addEventListener("click", closeCart));
@@ -141,6 +211,8 @@
 
   /* ---------- Link WA umum, tahun ---------- */
   $$("[data-wa-general]").forEach(a => { a.href = waLink(`Halo ${S.brand}! Mau tanya-tanya soal PO hari ${S.poDay} dong.`); a.target = "_blank"; a.rel = "noopener"; });
+  $$("[data-wa-general]").forEach(a => a.addEventListener("click", () => track("chat_wa_umum")));
+  $$('a[href*="instagram.com"]').forEach(a => a.addEventListener("click", () => track("klik_instagram")));
   $$("[data-wa-display]").forEach(a => a.textContent = S.whatsappDisplay);
   $$("[data-year]").forEach(el => el.textContent = new Date().getFullYear());
 
