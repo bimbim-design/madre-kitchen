@@ -17,7 +17,14 @@ window.SITE = {
   whatsappDisplay: "+62 821-6790-7079",
   instagram: "madrekicchin",
   location: "Jatikramat, Bekasi",
-  poDay: "Jumat"
+  poDay: "Rabu",
+
+payment: {
+  bank: "BCA",
+  accountName: "Chairunnisa",
+  accountNumber: "7650457760",
+  note: "Mohon kirim bukti transfer ke WhatsApp Madre Kitchen ya. Terima kasih!"
+}
 };
 
 window.PRODUCTS = [
