@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Madre Kitchen — Brownies & Bakes</title>
+<meta name="description" content="Madre Kitchen: oatmeal brownies, cheesecake brownies, carrot cake dan macaroni schotel homemade dari Jatikramat, Bekasi. Open PO tiap Jumat, order via WhatsApp.">
+<meta property="og:title" content="Madre Kitchen — Brownies & Bakes">
+<meta property="og:description" content="Homemade brownies & bakes dari Jatikramat, Bekasi. Open PO tiap Jumat.">
+<meta property="og:image" content="images/products/brownies-mix-3-rasa.webp">
+<meta name="theme-color" content="#ec6c01">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Pengumuman berjalan -->
+<div class="ticker" aria-label="Info PO">
+  <div class="ticker-track">
+    <span>Open PO tiap Jumat</span><i></i><span>Homemade di Jatikramat, Bekasi</span><i></i><span>Order langsung via WhatsApp</span><i></i>
+    <span>Open PO tiap Jumat</span><i></i><span>Homemade di Jatikramat, Bekasi</span><i></i><span>Order langsung via WhatsApp</span><i></i>
+  </div>
+</div>
+
+<header class="top">
+  <a href="#" class="top-logo" aria-label="Madre Kitchen, ke atas"><img src="images/brand/logo.webp" alt="Madre Kitchen"></a>
+  <nav class="top-nav" aria-label="Navigasi">
+    <a href="#menu">Menu</a>
+    <a href="#kenapa">Kenapa Madre</a>
+    <a href="#cara-order">Cara Order</a>
+    <a href="https://www.instagram.com/madrekicchin/" target="_blank" rel="noopener">Instagram</a>
+  </nav>
+  <button class="cart-btn" type="button" data-open-cart aria-label="Buka keranjang">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1.2 12.2a1 1 0 0 1-1 .8H8.2a1 1 0 0 1-1-.8L6 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg>
+    <span>Keranjang</span><b class="cart-count" data-cart-count>0</b>
+  </button>
+</header>
+
+<main>
+<section class="hero">
+  <div class="hero-copy">
+    <p class="hero-kicker">Homemade dari dapur Madre</p>
+    <h1>Brownies fudgy, dipanggang tiap Jumat.</h1>
+    <p class="hero-lead">Oatmeal brownies, cheesecake brownies, carrot cake sampai macaroni schotel. Dibikin sesuai pesanan, dikirim dari Jatikramat, Bekasi.</p>
+    <div class="hero-cta">
+      <a href="#menu" class="btn btn-ink">Lihat menu</a>
+      <a href="#" class="btn btn-cream" data-wa-general>Chat WhatsApp</a>
+    </div>
+  </div>
+  <!-- HERO MEDIA: nanti foto tengah bisa diganti video loop:
+       <video src="images/hero.mp4" autoplay muted loop playsinline></video> -->
+  <div class="hero-art" aria-hidden="true">
+    <figure class="snap snap-a"><img src="images/products/brownies-mix-3-rasa.webp" alt=""></figure>
+    <figure class="snap snap-b"><img src="images/products/cheesecake-brownies-cup.webp" alt=""></figure>
+    <figure class="snap snap-c"><img src="images/products/oatmeal-almond.webp" alt=""></figure>
+    <img class="sticker st-1" src="images/brand/sticker-oatmeal.webp" alt="">
+    <img class="sticker st-2" src="images/brand/sticker-cheesecake.webp" alt="">
+    <img class="sticker st-3" src="images/brand/sticker-macaroni.webp" alt="">
+  </div>
+</section>
+
+<section class="menu band" id="menu">
+  <div class="wrap">
+    <div class="menu-head">
+      <h2>Menu PO minggu ini</h2>
+      <div class="tabs" role="tablist" aria-label="Filter kategori">
+        <button type="button" role="tab" class="tab" data-filter="all" aria-selected="true">Semua</button>
+        <button type="button" role="tab" class="tab" data-filter="cup" aria-selected="false">Cup Series</button>
+        <button type="button" role="tab" class="tab" data-filter="box" aria-selected="false">Box &amp; Loyang</button>
+        <button type="button" role="tab" class="tab" data-filter="asin" aria-selected="false">Asin</button>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<section class="why band" id="kenapa">
+  <div class="wrap">
+    <h2>Kenapa Madre Kitchen?</h2>
+    <div class="why-row">
+      <article>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 30c0-9 9-16 20-16s20 7 20 16v4H12v-4Z"/><path d="M8 34h48l-4 16H12L8 34Z"/><path d="M24 22c2-2 4-2 6 0M34 20c2-2 4-2 6 0"/></svg>
+        <h3>Homemade beneran</h3>
+        <p>Semua menu dibikin sendiri di dapur rumah, bukan pabrikan. Rasanya kayak buatan ibu, soalnya emang buatan ibu.</p>
+      </article>
+      <article>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="14" width="44" height="40" rx="6"/><path d="M10 26h44M22 8v12M42 8v12"/><path d="M24 40l6 6 12-12"/></svg>
+        <h3>Fresh tiap PO</h3>
+        <p>Open PO tiap Jumat. Dipanggang sesuai jumlah pesanan, jadi yang sampai ke kamu masih segar.</p>
+      </article>
+      <article>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 22h48v32H8z"/><path d="M8 22l8-10h32l8 10"/><path d="M26 22v12l6-4 6 4V22"/></svg>
+        <h3>Siap jadi hampers</h3>
+        <p>Box kraft berjendela yang rapi. Tinggal kasih pita, langsung jadi oleh-oleh atau bingkisan.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="steps band" id="cara-order">
+  <div class="wrap steps-wrap">
+    <h2>Cara order, gampang.</h2>
+    <ol class="steps-list">
+      <li><h3>Pilih menunya</h3><p>Tambahin ke keranjang sebanyak yang kamu mau. Bisa campur cup dan box.</p></li>
+      <li><h3>Kirim lewat WhatsApp</h3><p>Tombol kirim bakal bikinin pesan berisi daftar pesanan dan totalnya. Tinggal tulis nama dan alamat.</p></li>
+      <li><h3>Tunggu hari Jumat</h3><p>Admin konfirmasi jadwal, ongkir, dan pembayaran di chat. Kue dipanggang dan dikirim di hari PO.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="ig band">
+  <div class="wrap ig-wrap">
+    <img src="images/brand/logo-cream.webp" alt="Madre Kitchen" class="ig-logo">
+    <div>
+      <h2>Intip dapur kami di Instagram</h2>
+      <p>Jadwal PO, menu baru, dan behind the scene ada di <b>@madrekicchin</b>.</p>
+      <a class="btn btn-lime" href="https://www.instagram.com/madrekicchin/" target="_blank" rel="noopener">Follow @madrekicchin</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot band">
+  <div class="wrap foot-wrap">
+    <img src="images/brand/logo.webp" alt="Madre Kitchen" class="foot-logo">
+    <div>
+      <h3>Order</h3>
+      <p>WhatsApp: <a href="#" data-wa-general data-wa-display></a></p>
+      <p>Open PO tiap Jumat</p>
+    </div>
+    <div>
+      <h3>Lokasi</h3>
+      <p>Jatikramat, Bekasi</p>
+      <p><a href="https://www.instagram.com/madrekicchin/" target="_blank" rel="noopener">Instagram @madrekicchin</a></p>
+    </div>
+  </div>
+  <p class="foot-small">© <span data-year></span> Madre Kitchen. Dibikin pakai cinta dan cokelat.</p>
+</footer>
+
+<!-- Bar keranjang mengambang -->
+<button class="cart-bar" type="button" data-open-cart hidden>
+  <span><b data-cart-count>0</b> item</span>
+  <strong data-cart-total>Rp0</strong>
+  <em>Lihat pesanan</em>
+</button>
+
+<!-- Drawer keranjang -->
+<div class="drawer" id="drawer" hidden>
+  <div class="drawer-scrim" data-close-cart></div>
+  <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-head">
+      <h2 id="drawer-title">Pesanan kamu</h2>
+      <button type="button" class="icon-btn" data-close-cart aria-label="Tutup">×</button>
+    </div>
+    <div class="drawer-body" id="cart-items"></div>
+    <div class="drawer-foot">
+      <label class="field">Nama (opsional)<input id="buyer-name" type="text" autocomplete="name" placeholder="Nama kamu"></label>
+      <label class="field">Catatan (opsional)<textarea id="buyer-note" rows="2" placeholder="Contoh: ambil sendiri / kirim ke Jatiasih"></textarea></label>
+      <div class="drawer-total"><span>Total</span><strong data-cart-total>Rp0</strong></div>
+      <a class="btn btn-ink btn-block" id="send-wa" href="#" target="_blank" rel="noopener">Kirim pesanan via WhatsApp</a>
+      <p class="drawer-note">Ongkir dan jadwal kirim dikonfirmasi admin di WhatsApp.</p>
+    </div>
+  </aside>
+</div>
+
+<script src="data/products.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
