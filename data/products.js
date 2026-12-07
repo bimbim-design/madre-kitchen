@@ -156,6 +156,15 @@ window.PRODUCTS = [
     desc: "Lapisan kentang disiram saus bolognese daging dan keju, dipanggang sampai kecokelatan."
   },
   {
+    id: "macaroni-schotel-cup",
+    name: "Macaroni Schotel Cup",
+    category: "asin",
+    badge: "Cup Series",
+    price: 10000,
+    image: "images/products/macaroni-schotel-cup.webp",
+    desc: "Macaroni schotel porsi cup, dipanggang sampai kejunya keemasan."
+  },
+  {
     id: "macaroni-schotel-large",
     name: "Macaroni Schotel Chicken & Cheese",
     category: "asin",

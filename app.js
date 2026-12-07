@@ -135,7 +135,7 @@
       const addr = $("#buyer-addr").value.trim();
       out.push(`Alamat: ${addr || "(nanti saya kirim di chat)"}`);
     } else {
-      out.push(`Pengambilan: Pickup di ${S.location}`);
+      out.push(`Pengambilan: Pickup/COD di ${S.location}`);
     }
     if (note) out.push(`Catatan: ${note}`);
     out.push("Mohon konfirmasi pesanan dan info pembayarannya ya.");

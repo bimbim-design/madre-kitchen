@@ -223,7 +223,7 @@ td.num{padding-left:10px}
       <div>
         <p style="margin:0 0 6px;font-weight:700;font-size:14px">Cara terima</p>
         <div class="seg" role="radiogroup" aria-label="Cara terima">
-          <label><input type="radio" name="ship" value="pickup" checked>Pickup</label>
+          <label><input type="radio" name="ship" value="pickup" checked>Pickup/COD</label>
           <label><input type="radio" name="ship" value="kurir">Kurir</label>
         </div>
       </div>
@@ -527,7 +527,7 @@ td.num{padding-left:10px}
     $("#v-name").textContent = st.name || "-";
     $("#v-phone").textContent = st.phone || "";
     $("#v-date").textContent = fmtDate(st.date);
-    $("#v-ship").textContent = st.ship === "kurir" ? "Kirim pakai kurir" + (st.addr ? " — " + st.addr : "") : `Pickup di ${S.location}`;
+    $("#v-ship").textContent = st.ship === "kurir" ? "Kirim pakai kurir" + (st.addr ? " — " + st.addr : "") : `Pickup/COD di ${S.location}`;
     const vs = $("#v-status"); vs.textContent = statusLabel[st.status]; vs.className = "status " + st.status;
     $("#v-items").innerHTML = st.items.filter(it => it.name).map(it => `<tr>
       <td>${esc(it.name)}${it.variant ? `<small>${esc(it.variant)}</small>` : ""}</td>
@@ -811,7 +811,7 @@ td.num{padding-left:10px}
         <div class="ocard-top"><b>${esc(o.nama || "(tanpa nama)")}<span class="tag ${o.sumber === "web" ? "web" : "admin"}">${o.sumber === "web" ? "web" : "admin"}</span></b>
           <span>${esc(o.kode)} · ${esc(o.waktu)} · PO ${esc(poLabel(o.po))}</span></div>
         <p class="items-line">${esc(o.items)}</p>
-        <p class="meta-line">${o.cara_terima === "kurir" ? "Kurir" + (o.alamat ? " — " + esc(o.alamat) : "") : "Pickup"}${o.wa ? " · WA " + esc(o.wa) : ""}${o.catatan ? " · " + esc(o.catatan) : ""}${o.status_bayar === "DP" ? " · DP " + rpx(o.dp) + ", sisa " + rpx(sisa(o)) : ""}${Number(o.ongkir) ? " · ongkir " + rpx(o.ongkir) : ""}</p>
+        <p class="meta-line">${o.cara_terima === "kurir" ? "Kurir" + (o.alamat ? " — " + esc(o.alamat) : "") : "Pickup/COD"}${o.wa ? " · WA " + esc(o.wa) : ""}${o.catatan ? " · " + esc(o.catatan) : ""}${o.status_bayar === "DP" ? " · DP " + rpx(o.dp) + ", sisa " + rpx(sisa(o)) : ""}${Number(o.ongkir) ? " · ongkir " + rpx(o.ongkir) : ""}</p>
         <div class="ocard-foot">
           <span class="tot">${rpx(o.total)}</span>
           <select data-k="status_bayar" data-kode="${esc(o.kode)}" aria-label="Status bayar ${esc(o.kode)}">${PAYS.map(p => `<option${p === o.status_bayar ? " selected" : ""}>${p}</option>`).join("")}</select>
