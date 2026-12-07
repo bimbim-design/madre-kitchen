@@ -21,7 +21,7 @@ window.SITE = {
   poDay: "Rabu",
 
   // Stok: URL Web App Google Apps Script (lihat apps-script/Code.gs). Kosong "" = semua produk pakai "status" di bawah.
-  stockApi: "",
+  stockApi: "https://script.google.com/macros/s/AKfycbzB6IWjA9Os-6f_V-Un2C1avSt5WGuDecpfw-KRVtGv_ve8ZgZBl6FQCN-RjzlbEpTdsw/exec",
   // Status default kalau stok online belum tersambung: "ready" | "po" | "habis"
   defaultStatus: "po",
 
