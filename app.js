@@ -232,10 +232,13 @@
         items: cart.map(l => { const p = byId(l.id); return { id: l.id, name: p.name, variant: l.v || "", qty: l.q, price: priceOf(p, l.v), status: statusOf(p) }; })
       }
     });
+    // tanpa cookie (credentials: "omit"): kalau browser sedang login beberapa akun Google,
+    // request yang membawa cookie bisa ditolak Apps Script. sendBeacon selalu membawa cookie, jadi hanya cadangan.
     try {
-      const blob = new Blob([body], { type: "text/plain;charset=UTF-8" });
-      if (!(navigator.sendBeacon && navigator.sendBeacon(S.stockApi, blob))) {
-        fetch(S.stockApi, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=UTF-8" }, body });
+      if (typeof fetch === "function") {
+        fetch(S.stockApi, { method: "POST", mode: "no-cors", credentials: "omit", keepalive: true, headers: { "Content-Type": "text/plain;charset=UTF-8" }, body }).catch(() => {});
+      } else if (navigator.sendBeacon) {
+        navigator.sendBeacon(S.stockApi, new Blob([body], { type: "text/plain;charset=UTF-8" }));
       }
     } catch (e) {}
   }

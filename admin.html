@@ -755,7 +755,13 @@ td.num{padding-left:10px}
     try {
       const d = await call({ action: "orders", limit: 1000 });
       if (!d.ok) { omsg(d.error || "Gagal memuat.", true); return; }
-      orders = (d.orders || []).map(o => ({ ...o, po: poDate(o.waktu) }));
+      if (!Array.isArray(d.orders)) {
+        warn.hidden = false;
+        warn.innerHTML = "Apps Script masih memakai <b>Code.gs versi lama</b> (belum kenal pesanan). Tempel ulang Code.gs terbaru → Save → Deploy → Manage deployments → pensil → Version: <b>New version</b> → Deploy.";
+        omsg("");
+        return;
+      }
+      orders = d.orders.map(o => ({ ...o, po: poDate(o.waktu) }));
       oLoaded = true;
       $("#o-pin-box").hidden = true;
       warn.hidden = true;
