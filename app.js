@@ -19,6 +19,18 @@
   }
   const track = (name, params = {}) => { try { if (typeof window.gtag === "function") window.gtag("event", name, params); } catch (e) {} };
 
+  /* ---------- Stok (Ready / PO / Habis) ----------
+     Sumber: Google Sheet lewat SITE.stockApi. Kalau belum tersambung, pakai status di products.js. */
+  const STATUSES = ["ready", "po", "habis"];
+  let STOCK = {};
+  try { const c = JSON.parse(localStorage.getItem("madre-stock") || "null"); if (c && c.stock) STOCK = c.stock; } catch (e) {}
+  const statusOf = p => {
+    const s = STOCK[p.id] || p.status || S.defaultStatus || "po";
+    return STATUSES.includes(s) ? s : "po";
+  };
+  const statusLabel = s => s === "ready" ? "Ready stock" : s === "habis" ? "Habis" : `PO ${S.poDay}`;
+  const statusTag = s => s === "ready" ? "Ready" : s === "habis" ? "Habis" : `PO ${S.poDay}`;
+
   /* ---------- Keranjang (disimpan di browser pengunjung) ---------- */
   let cart = [];
   try { cart = JSON.parse(localStorage.getItem("madre-cart") || "[]"); } catch (e) { cart = []; }
@@ -34,6 +46,7 @@
 
   function add(id, v) {
     const p0 = byId(id);
+    if (statusOf(p0) === "habis") return;
     track("add_to_cart", { currency: "IDR", value: priceOf(p0, v), items: [{ item_id: id, item_name: p0.name, item_variant: v || undefined, item_category: p0.category, price: priceOf(p0, v), quantity: 1 }] });
     const k = lineKey(id, v);
     const l = cart.find(x => lineKey(x.id, x.v) === k);
@@ -50,17 +63,22 @@
 
   /* ---------- Grid produk ---------- */
   const grid = $("#grid");
+  let currentFilter = "all";
   const selectedVariant = {};
   function renderGrid(filter) {
-    const list = P.filter(p => filter === "all" || p.category === filter);
+    currentFilter = filter;
+    const list = P.filter(p => filter === "all" || p.category === filter)
+      .map((p, i) => ({ p, i })).sort((x, y) => (statusOf(x.p) === "habis") - (statusOf(y.p) === "habis") || x.i - y.i).map(x => x.p);
     grid.innerHTML = list.map(p => {
+      const st = statusOf(p), out = st === "habis";
       const v = p.variants ? (selectedVariant[p.id] || p.variants[0].label) : "";
       const chips = p.variants ? `<div class="chips" role="group" aria-label="Pilih varian">${p.variants.map(x =>
         `<button type="button" class="chip" data-variant="${esc(x.label)}" data-id="${esc(p.id)}" aria-pressed="${x.label === v}">${esc(x.label)} · ${rp(x.price)}</button>`).join("")}</div>` : "";
-      return `<article class="card" data-cat="${esc(p.category)}">
+      return `<article class="card${out ? " is-out" : ""}" data-cat="${esc(p.category)}" data-status="${st}">
         <div class="card-media">
           <img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" width="800" height="1000">
           ${p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ""}
+          <span class="stock stock-${st}">${esc(statusLabel(st))}</span>
         </div>
         <div class="card-body">
           <h3>${esc(p.name)}</h3>
@@ -68,7 +86,8 @@
           ${chips}
           <div class="card-foot">
             <span class="price" data-price="${esc(p.id)}">${rp(priceOf(p, v))}</span>
-            <button type="button" class="btn btn-ink add" data-add="${esc(p.id)}">+ Keranjang</button>
+            ${out ? `<button type="button" class="btn add" disabled aria-disabled="true">Habis</button>`
+                  : `<button type="button" class="btn btn-ink add" data-add="${esc(p.id)}">+ Keranjang</button>`}
           </div>
         </div>
       </article>`;
@@ -105,7 +124,7 @@
     const name = $("#buyer-name").value.trim(), note = $("#buyer-note").value.trim();
     const lines = cart.map(l => {
       const p = byId(l.id);
-      return `- ${l.q}x ${p.name}${l.v ? " (" + l.v + ")" : ""} = ${rp(priceOf(p, l.v) * l.q)}`;
+      return `- ${l.q}x ${p.name}${l.v ? " (" + l.v + ")" : ""} [${statusTag(statusOf(p))}] = ${rp(priceOf(p, l.v) * l.q)}`;
     });
     const out = [`Halo ${S.brand}! Saya mau ikut PO hari ${S.poDay}:`, "", ...lines, "", `Total: ${rp(total())}`, `Kode pesanan: ${orderCode()}`];
     if (name) out.push(`Nama: ${name}`);
@@ -127,17 +146,19 @@
     $$("[data-cart-total]").forEach(el => el.textContent = rp(total()));
     $(".cart-bar").hidden = count() === 0 || !drawer.hidden;
     items.innerHTML = cart.length ? cart.map(l => {
-      const p = byId(l.id), k = lineKey(l.id, l.v);
-      return `<div class="line">
+      const p = byId(l.id), k = lineKey(l.id, l.v), st = statusOf(p);
+      return `<div class="line${st === "habis" ? " line-out" : ""}">
         <img src="${esc(p.image)}" alt="">
-        <div><h4>${esc(p.name)}</h4><small>${l.v ? esc(l.v) + " · " : ""}${rp(priceOf(p, l.v))}</small>
+        <div><h4>${esc(p.name)}</h4><small>${l.v ? esc(l.v) + " · " : ""}${rp(priceOf(p, l.v))} · <span class="stock-text stock-text-${st}">${esc(st === "habis" ? "Stok habis, hapus dulu ya" : statusLabel(st))}</span></small>
           <div class="qty"><button type="button" data-q="${esc(k)}" data-d="-1" aria-label="Kurangi">−</button><span>${l.q}</span><button type="button" data-q="${esc(k)}" data-d="1" aria-label="Tambah">+</button></div>
         </div>
         <div class="line-price">${rp(priceOf(p, l.v) * l.q)}</div>
       </div>`;
     }).join("") : `<div class="empty"><b>Keranjang masih kosong</b>Pilih menu dulu, nanti pesanannya muncul di sini.</div>`;
-    send.setAttribute("aria-disabled", cart.length ? "false" : "true");
-    send.href = cart.length ? waLink(message()) : "#";
+    const hasOut = cart.some(l => statusOf(byId(l.id)) === "habis");
+    const okToSend = cart.length && !hasOut;
+    send.setAttribute("aria-disabled", okToSend ? "false" : "true");
+    send.href = okToSend ? waLink(message()) : "#";
     if (!drawer.hidden) updatePay();
   }
   items.addEventListener("click", e => {
@@ -177,7 +198,7 @@
       ? `Masukkan nominal ${rp(total())} saat bayar. Bayar dari HP ini? Simpan gambar QR, lalu pilih "upload dari galeri" di aplikasi pembayaranmu.`
       : `Nominal sudah otomatis terisi. Bayar dari HP ini? Simpan gambar QR, lalu pilih "upload dari galeri" di aplikasi pembayaranmu.`;
   }
-  $$('input[name="pay"]').forEach(r => r.addEventListener("change", () => { updatePay(); send.href = cart.length ? waLink(message()) : "#"; }));
+  $$('input[name="pay"]').forEach(r => r.addEventListener("change", () => { updatePay(); send.href = (cart.length && !cart.some(l => statusOf(byId(l.id)) === "habis")) ? waLink(message()) : "#"; }));
   $("#qris-save").addEventListener("click", () => {
     if (!qrisOK || !cart.length) return;
     try {
@@ -187,7 +208,7 @@
       track("simpan_qris", { currency: "IDR", value: total() });
     } catch (e) {}
   });
-  const refreshLink = () => { send.href = cart.length ? waLink(message()) : "#"; };
+  const refreshLink = () => { send.href = (cart.length && !cart.some(l => statusOf(byId(l.id)) === "habis")) ? waLink(message()) : "#"; };
   ["#buyer-name", "#buyer-note", "#buyer-addr"].forEach(q => $(q).addEventListener("input", refreshLink));
   send.addEventListener("click", () => {
     if (!cart.length) return;
@@ -218,4 +239,20 @@
 
   renderGrid("all");
   renderCart();
+
+  if (S.stockApi && /^https:\/\/script\.google(usercontent)?\.com\//.test(S.stockApi)) {
+    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = setTimeout(() => ctrl && ctrl.abort(), 8000);
+    fetch(S.stockApi, { signal: ctrl ? ctrl.signal : undefined, cache: "no-store" })
+      .then(r => r.json())
+      .then(d => {
+        if (!d || !d.ok || typeof d.stock !== "object") return;
+        STOCK = d.stock;
+        try { localStorage.setItem("madre-stock", JSON.stringify({ stock: STOCK, at: Date.now() })); } catch (e) {}
+        renderGrid(currentFilter);
+        renderCart();
+      })
+      .catch(() => {})
+      .finally(() => clearTimeout(timer));
+  }
 }

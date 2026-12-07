@@ -8,7 +8,9 @@ Website statis (HTML + CSS + JS biasa, tanpa build). Bisa dibuka langsung dengan
 index.html              ← halaman utama
 style.css               ← semua tampilan
 app.js                  ← logika menu, keranjang, link WhatsApp
-data/products.js        ← DATA PRODUK + kontak (yang paling sering diedit)
+data/products.js        ← DATA PRODUK + kontak + QRIS + stockApi (yang paling sering diedit)
+admin.html              ← halaman admin: Invoice, Stok, Status sistem
+apps-script/Code.gs     ← kode Google Apps Script untuk stok online
 images/products/        ← foto produk (800×1000, WebP)
 images/brand/           ← logo & stiker
 favicon.png
@@ -82,6 +84,41 @@ variants: [
 ```html
 <video src="images/hero.mp4" autoplay muted loop playsinline></video>
 ```
+
+## 4. Halaman admin (`/admin.html`)
+
+Satu halaman untuk istri, tiga tab:
+
+- **Invoice**: tempel pesan WA pembeli, isi ongkir/status, lalu download invoice PNG/PDF lengkap dengan QRIS.
+- **Stok**: atur status tiap produk (Ready / PO / Habis) dengan PIN.
+- **Status sistem**: cek QRIS, rekening, dan koneksi stok.
+
+Alamat lama `/invoice.html` otomatis diarahkan ke `/admin.html`.
+
+## 5. Setup stok online (Google Sheets + Apps Script, gratis)
+
+Lakukan sekali, pakai akun Google yang akan mengelola stok.
+
+1. Buka https://sheets.new, beri nama sheet `Madre Kitchen Stok`.
+2. Menu **Extensions → Apps Script**. Hapus isi `Code.gs`, tempel isi file `apps-script/Code.gs` dari repo ini, lalu **Save** (ikon disket).
+3. Klik ikon **⚙ Project Settings** (kiri) → bagian **Script properties** → **Add script property**:
+   - Property: `ADMIN_PIN`
+   - Value: PIN pilihan, minimal 6 angka. Jangan dibagikan.
+   - **Save script properties**.
+4. Klik **Deploy → New deployment** → ikon ⚙ di samping "Select type" → pilih **Web app**.
+   - Description: `Stok Madre Kitchen`
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+   - **Deploy** → **Authorize access** → pilih akun → kalau muncul "Google hasn't verified this app", klik **Advanced → Go to … (unsafe)** → **Allow**. Ini normal untuk script buatan sendiri.
+5. Salin **Web app URL** (berakhiran `/exec`).
+6. Isi URL itu di `data/products.js` → `stockApi: "https://script.google.com/macros/s/…/exec"`, lalu commit.
+7. Buka `/admin.html` → tab **Stok** → atur status → masukkan PIN → **Simpan**. Baris produk otomatis muncul di sheet tab `Stok`.
+
+Status juga bisa diubah langsung di sheet (kolom `status`: `ready`, `po`, atau `habis`).
+
+**Kalau `Code.gs` diubah nanti:** Deploy → **Manage deployments** → ikon pensil → Version: **New version** → Deploy. URL tetap sama.
+
+**Keamanan:** PIN dicek di Apps Script, tidak tersimpan di kode website. Salah PIN 5 kali, penyimpanan dikunci 10 menit.
 
 ## Cara kerja order
 

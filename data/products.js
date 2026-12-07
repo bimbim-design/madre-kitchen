@@ -9,6 +9,7 @@
    - Varian harga : isi "variants" (lihat contoh Cheesecake Brownies Large)
    - category     : "cup" | "box" | "asin"
    - badge        : label kecil di pojok foto (boleh dikosongkan "")
+   - status       : (opsional) "ready" | "po" | "habis". Biasanya diatur dari halaman admin → tab Stok
    ========================================================= */
 
 window.SITE = {
@@ -18,6 +19,11 @@ window.SITE = {
   instagram: "madrekicchin",
   location: "Jatikramat, Bekasi",
   poDay: "Rabu",
+
+  // Stok: URL Web App Google Apps Script (lihat apps-script/Code.gs). Kosong "" = semua produk pakai "status" di bawah.
+  stockApi: "",
+  // Status default kalau stok online belum tersambung: "ready" | "po" | "habis"
+  defaultStatus: "po",
 
   qris: {
     payload: "00020101021126610016ID.CO.SHOPEE.WWW01189360091800224252490208224252490303UMI51440014ID.CO.QRIS.WWW0215ID10254427583850303UMI5204581253033605802ID5908By Madre6006BEKASI61051742162070703A016304C3B1",
