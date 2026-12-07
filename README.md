@@ -90,6 +90,7 @@ variants: [
 Satu halaman untuk istri, tiga tab:
 
 - **Invoice**: tempel pesan WA pembeli, isi ongkir/status, lalu download invoice PNG/PDF lengkap dengan QRIS.
+- **Pesanan**: riwayat pesanan (otomatis dari website + yang disimpan dari Invoice), ubah status bayar/tahap, rekap produksi per PO. Butuh PIN.
 - **Stok**: atur status tiap produk (Ready / PO / Habis) dengan PIN.
 - **Status sistem**: cek QRIS, rekening, dan koneksi stok.
 
@@ -119,6 +120,16 @@ Status juga bisa diubah langsung di sheet (kolom `status`: `ready`, `po`, atau `
 **Kalau `Code.gs` diubah nanti:** Deploy → **Manage deployments** → ikon pensil → Version: **New version** → Deploy. URL tetap sama.
 
 **Keamanan:** PIN dicek di Apps Script, tidak tersimpan di kode website. Salah PIN 5 kali, penyimpanan dikunci 10 menit.
+
+## 6. Riwayat pesanan
+
+- Saat pembeli menekan **Kirim pesanan via WhatsApp**, pesanannya dicatat ke tab `Pesanan` di Google Sheet (kode, waktu, nama, no. WA, item, total, cara terima, metode bayar) dengan tahap **Baru**. Pencatatan aktif kalau `recordOrders: true` di `data/products.js`.
+- Pembeli bisa batal mengirim chat, jadi cocokkan dengan WA yang masuk, lalu ubah tahap: Baru → Diproses → Siap → Selesai, atau Batal.
+- Pesanan yang sudah diubah admin tidak bisa ditimpa lagi dari website.
+- Dari tab Invoice, tombol **Simpan ke daftar pesanan** menyimpan/memperbarui pesanan (ongkir, diskon, DP, status bayar).
+- Membaca daftar pesanan wajib PIN karena berisi data pribadi pembeli. Jangan bagikan Google Sheet ke publik.
+
+**Setiap kali `apps-script/Code.gs` berubah:** tempel ulang di Apps Script → Save → Deploy → Manage deployments → pensil → Version: **New version** → Deploy.
 
 ## Cara kerja order
 

@@ -128,6 +128,8 @@
     });
     const out = [`Halo ${S.brand}! Saya mau ikut PO hari ${S.poDay}:`, "", ...lines, "", `Total: ${rp(total())}`, `Kode pesanan: ${orderCode()}`];
     if (name) out.push(`Nama: ${name}`);
+    const phone = ($("#buyer-phone") || {}).value ? $("#buyer-phone").value.trim() : "";
+    if (phone) out.push(`No. WA: ${phone}`);
     if (ship() === "kurir") {
       out.push("Pengiriman: Kirim pakai kurir");
       const addr = $("#buyer-addr").value.trim();
@@ -173,7 +175,10 @@
   let code = "";
   const pad = n => String(n).padStart(2, "0");
   const orderCode = () => {
-    if (!code) { const d = new Date(); code = `MK-${pad(d.getDate())}${pad(d.getMonth() + 1)}-${pad(d.getHours())}${pad(d.getMinutes())}`; }
+    if (!code) {
+      const d = new Date(), rnd = Math.random().toString(36).slice(2, 4).toUpperCase().padEnd(2, "X");
+      code = `MK-${pad(d.getDate())}${pad(d.getMonth() + 1)}-${pad(d.getHours())}${pad(d.getMinutes())}-${rnd}`;
+    }
     return code;
   };
   const payMode = () => (!qrisOK || ship() === "kurir") ? "later" : (($('input[name="pay"]:checked') || {}).value || "qris");
@@ -209,9 +214,35 @@
     } catch (e) {}
   });
   const refreshLink = () => { send.href = (cart.length && !cart.some(l => statusOf(byId(l.id)) === "habis")) ? waLink(message()) : "#"; };
-  ["#buyer-name", "#buyer-note", "#buyer-addr"].forEach(q => $(q).addEventListener("input", refreshLink));
+  ["#buyer-name", "#buyer-note", "#buyer-addr", "#buyer-phone"].forEach(q => $(q).addEventListener("input", refreshLink));
+  /* ---------- Catat pesanan ke Google Sheet (riwayat pesanan) ---------- */
+  function recordOrder() {
+    if (!S.recordOrders || !S.stockApi || !/^https:\/\/script\.google\.com\//.test(S.stockApi)) return;
+    const body = JSON.stringify({
+      action: "order",
+      hp: ($("#hp-field") || {}).value || "",
+      order: {
+        kode: orderCode(),
+        nama: $("#buyer-name").value.trim(),
+        wa: ($("#buyer-phone") || {}).value ? $("#buyer-phone").value.trim() : "",
+        cara_terima: ship(),
+        alamat: ship() === "kurir" ? $("#buyer-addr").value.trim() : "",
+        catatan: $("#buyer-note").value.trim(),
+        metode_bayar: payMode() === "qris" ? "qris" : "nanti",
+        items: cart.map(l => { const p = byId(l.id); return { id: l.id, name: p.name, variant: l.v || "", qty: l.q, price: priceOf(p, l.v), status: statusOf(p) }; })
+      }
+    });
+    try {
+      const blob = new Blob([body], { type: "text/plain;charset=UTF-8" });
+      if (!(navigator.sendBeacon && navigator.sendBeacon(S.stockApi, blob))) {
+        fetch(S.stockApi, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=UTF-8" }, body });
+      }
+    } catch (e) {}
+  }
+
   send.addEventListener("click", () => {
-    if (!cart.length) return;
+    if (!cart.length || cart.some(l => statusOf(byId(l.id)) === "habis")) return;
+    recordOrder();
     track("kirim_pesanan_wa", {
       currency: "IDR", value: total(), jumlah_item: count(), cara_terima: ship(), pembayaran: payMode(), kode_pesanan: orderCode(),
       items: cart.map(l => { const p = byId(l.id); return { item_id: l.id, item_name: p.name, item_variant: l.v || undefined, price: priceOf(p, l.v), quantity: l.q }; })

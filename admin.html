@@ -108,6 +108,35 @@ td.num{padding-left:10px}
 .note-box{font-size:14px;margin:0;padding:10px 14px;border-left:4px solid var(--pink);background:#fff1f7}
 .note-box[hidden]{display:none}
 
+/* Pesanan */
+.wrap-admin.wide{max-width:1100px}
+.o-pin{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.o-pin label{flex:1;min-width:180px}
+.o-filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:760px){.o-filters{grid-template-columns:1fr 1fr}.o-filters label:first-child{grid-column:1/-1}}
+.o-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.o-summary{grid-template-columns:1fr 1fr}}
+.o-summary div{background:var(--paper);border:2.5px solid var(--ink);border-radius:16px;padding:14px;box-shadow:4px 4px 0 var(--ink)}
+.o-summary small{display:block;color:var(--muted);font-weight:700;font-size:12px}
+.o-summary b{font:400 24px/1.1 var(--display);white-space:nowrap}
+.rekap{width:100%;border-collapse:collapse}
+.rekap th{font-size:12px;color:var(--muted);text-align:left;padding:0 0 6px;border-bottom:2px solid var(--ink)}
+.rekap td{padding:8px 0;border-bottom:1.5px dashed var(--line)}
+.rekap .num{text-align:right;font-weight:700;white-space:nowrap}
+.o-list{display:grid;gap:12px}
+.ocard{background:var(--paper);border:2.5px solid var(--ink);border-radius:16px;padding:14px 16px;display:grid;gap:8px;box-shadow:4px 4px 0 var(--ink)}
+.ocard.batal{opacity:.55}
+.ocard-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.ocard-top b{font-size:16px}
+.ocard-top span{color:var(--muted);font-size:13px}
+.ocard .items-line{margin:0;font-size:14px}
+.ocard .meta-line{margin:0;font-size:13px;color:var(--muted)}
+.ocard-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ocard-foot .tot{font:400 22px/1 var(--display);margin-right:auto;white-space:nowrap}
+.ocard-foot select{width:auto;padding:6px 10px;font-size:14px;border-radius:999px}
+.tag{display:inline-block;padding:2px 8px;border:1.5px solid var(--ink);border-radius:999px;font-size:11px;font-weight:700;margin-left:6px}
+.tag.web{background:var(--lime)}.tag.admin{background:#e9e0cf}
+
 /* Tabs & admin */
 .tabs{display:flex;gap:8px;flex-wrap:wrap;padding:12px max(4vw,16px);border-bottom:2.5px solid var(--ink);background:var(--cream);position:sticky;top:0;z-index:5}
 .tab{min-height:44px;padding:8px 18px;border:2.5px solid var(--ink);border-radius:999px;background:transparent;font-weight:700;cursor:pointer}
@@ -161,6 +190,7 @@ td.num{padding-left:10px}
 </header>
 <nav class="tabs" role="tablist" aria-label="Menu admin">
   <button type="button" role="tab" class="tab" id="t-invoice" data-tab="invoice" aria-selected="true">Invoice</button>
+  <button type="button" role="tab" class="tab" id="t-pesanan" data-tab="pesanan" aria-selected="false">Pesanan</button>
   <button type="button" role="tab" class="tab" id="t-stok" data-tab="stok" aria-selected="false">Stok</button>
   <button type="button" role="tab" class="tab" id="t-status" data-tab="status" aria-selected="false">Status sistem</button>
 </nav>
@@ -275,6 +305,7 @@ td.num{padding-left:10px}
       </div>
     </div>
     <div class="actions preview-actions">
+      <button type="button" class="btn btn-ink" id="save-order">Simpan ke daftar pesanan</button>
       <button type="button" class="btn btn-lime" id="dl-png">Download PNG</button>
       <button type="button" class="btn" id="dl-pdf">Simpan PDF</button>
       <button type="button" class="btn" id="copy-txt">Copy ringkasan teks</button>
@@ -282,6 +313,47 @@ td.num{padding-left:10px}
     <p class="msg preview-actions" id="out-msg" role="status"></p>
   </section>
 </div>
+</section>
+
+<section id="tab-pesanan" data-panel="pesanan" role="tabpanel" aria-labelledby="t-pesanan" hidden>
+  <div class="wrap-admin wide">
+    <div class="card stack">
+      <div class="stok-head">
+        <div>
+          <h2>Daftar pesanan</h2>
+          <p class="hint">Pesanan dari website tercatat otomatis saat pembeli menekan kirim ke WhatsApp (status <b>Baru</b>). Cocokkan dengan chat yang masuk, lalu ubah statusnya.</p>
+        </div>
+        <button type="button" class="btn btn-sm" id="o-reload">Muat ulang</button>
+      </div>
+      <p class="warnbox" id="o-warn" hidden></p>
+      <div class="o-pin" id="o-pin-box">
+        <label>PIN admin<input id="o-pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN"></label>
+        <button type="button" class="btn btn-ink" id="o-unlock">Buka daftar</button>
+      </div>
+      <div class="o-filters">
+        <label>Cari<input id="o-q" type="search" placeholder="Nama, kode, atau produk"></label>
+        <label>PO<select id="o-po"></select></label>
+        <label>Tahap<select id="o-stage">
+          <option value="aktif">Aktif (belum selesai)</option><option value="">Semua</option>
+          <option>Baru</option><option>Diproses</option><option>Siap</option><option>Selesai</option><option>Batal</option>
+        </select></label>
+        <label>Bayar<select id="o-pay">
+          <option value="">Semua</option><option>Belum bayar</option><option>Klaim QRIS</option><option>DP</option><option>Lunas</option>
+        </select></label>
+      </div>
+      <p class="msg" id="o-msg" role="status"></p>
+    </div>
+
+    <div class="o-summary" id="o-summary"></div>
+
+    <div class="card stack" id="o-rekap-card" hidden>
+      <h2>Rekap produksi</h2>
+      <p class="hint">Total yang perlu dibuat dari pesanan yang tampil (tanpa yang Batal).</p>
+      <table class="rekap"><thead><tr><th>Produk</th><th class="num">Jumlah</th></tr></thead><tbody id="o-rekap"></tbody></table>
+    </div>
+
+    <div class="o-list" id="o-list"></div>
+  </div>
 </section>
 
 <section id="tab-stok" data-panel="stok" role="tabpanel" aria-labelledby="t-stok" hidden>
@@ -336,7 +408,7 @@ td.num{padding-left:10px}
   const num = s => Number(String(s).replace(/[^\d]/g, "")) || 0;
   const pad = n => String(n).padStart(2, "0");
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-  const newNo = () => { const d = new Date(); return `MK-${pad(d.getDate())}${pad(d.getMonth() + 1)}-${pad(d.getHours())}${pad(d.getMinutes())}`; };
+  const newNo = () => { const d = new Date(), rnd = Math.random().toString(36).slice(2, 4).toUpperCase().padEnd(2, "X"); return `MK-${pad(d.getDate())}${pad(d.getMonth() + 1)}-${pad(d.getHours())}${pad(d.getMinutes())}-${rnd}`; };
   const fmtDate = s => { if (!s) return "-"; const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }); };
   const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -352,7 +424,7 @@ td.num{padding-left:10px}
   }
   function parse(text) {
     const items = [], unknown = [];
-    let name = "", ship = "", addr = "", note = "", code = "", paidQris = false;
+    let name = "", ship = "", addr = "", note = "", code = "", paidQris = false, phone = "";
     for (const raw of text.split(/\r?\n/)) {
       const line = raw.trim().replace(/\s*\[[^\]]*\]/g, "");
       const m = line.match(/^[-•*]\s*(\d+)\s*x\s*(.+?)(?:\s*\(([^)]+)\))?\s*=\s*Rp\s*([\d.,]+)/i);
@@ -370,14 +442,15 @@ td.num{padding-left:10px}
       else if ((k = line.match(/^Alamat\s*:\s*(.+)/i))) addr = k[1].replace(/^\(nanti.*\)$/i, "").trim();
       else if ((k = line.match(/^Catatan\s*:\s*(.+)/i))) note = k[1].trim();
       else if ((k = line.match(/^Kode pesanan\s*:\s*(\S+)/i))) code = k[1].trim();
+      else if ((k = line.match(/^No\.? WA\s*:\s*(.+)/i))) phone = k[1].trim();
       else if (/^Pembayaran\s*:.*QRIS/i.test(line)) paidQris = true;
     }
-    return { items, unknown, name, ship, addr, note, code, paidQris };
+    return { items, unknown, name, ship, addr, note, code, paidQris, phone };
   }
   $("#parse").addEventListener("click", () => {
     const r = parse($("#paste").value), msg = $("#parse-msg");
     if (!r.items.length) { msg.className = "msg warn"; msg.textContent = "Nggak ketemu item. Pastikan formatnya '- 2x Nama Produk = Rp20.000'."; return; }
-    st = { ...blank(), items: r.items, name: r.name, ship: r.ship || "pickup", addr: r.addr, note: r.note, ...(r.code ? { no: r.code } : {}) };
+    st = { ...blank(), items: r.items, name: r.name, phone: r.phone, ship: r.ship || "pickup", addr: r.addr, note: r.note, ...(r.code ? { no: r.code } : {}) };
     persist(); fillForm(); render();
     msg.className = r.unknown.length ? "msg warn" : "msg";
     msg.textContent = `${r.items.length} item terbaca.` + (r.unknown.length ? ` Cek lagi: "${r.unknown.join('", "')}" nggak ada di daftar produk.` : " Cek ongkir dan status di bawah.")
@@ -527,6 +600,12 @@ td.num{padding-left:10px}
     catch (e) { out("Gagal menyalin otomatis. Coba lagi, atau pakai PNG.", true); }
   });
 
+  // dipakai tab Pesanan: buka pesanan lama di invoice, dan ambil data invoice untuk disimpan
+  window.MadreInvoice = {
+    load: o => { st = { ...blank(), ...o }; persist(); fillForm(); render(); },
+    get: () => ({ ...st, calc: calc() })
+  };
+
   fillForm(); render();
 }
 </script>
@@ -541,10 +620,11 @@ td.num{padding-left:10px}
 
   /* ---------- Tabs ---------- */
   function show(tab) {
-    if (!["invoice", "stok", "status"].includes(tab)) tab = "invoice";
+    if (!["invoice", "pesanan", "stok", "status"].includes(tab)) tab = "invoice";
     $$(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.tab === tab));
     $$("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== tab);
     if (tab === "stok" && !loaded) loadStock();
+    if (tab === "pesanan" && !oLoaded && getPin()) loadOrders();
     if (tab === "status") runChecks();
   }
   $$(".tab").forEach(t => t.addEventListener("click", () => { history.replaceState(null, "", "#" + t.dataset.tab); show(t.dataset.tab); }));
@@ -636,6 +716,169 @@ td.num{padding-left:10px}
     }
   }
 
+
+  /* ---------- Pesanan ---------- */
+  const rpx = n => "Rp" + Math.round(Number(n) || 0).toLocaleString("id-ID");
+  const STAGES = ["Baru", "Diproses", "Siap", "Selesai", "Batal"];
+  const PAYS = ["Belum bayar", "Klaim QRIS", "DP", "Lunas"];
+  const DAYS = ["minggu", "senin", "selasa", "rabu", "kamis", "jumat", "sabtu"];
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  let orders = [], oLoaded = false;
+  function getPin() {
+    const v = ($("#o-pin").value || $("#pin").value || "").trim();
+    if (v) return v;
+    try { return localStorage.getItem("madre-pin") || ""; } catch (e) { return ""; }
+  }
+  try { const sp = localStorage.getItem("madre-pin"); if (sp) $("#o-pin").value = sp; } catch (e) {}
+  const omsg = (t, warn) => { const m = $("#o-msg"); m.className = "msg" + (warn ? " warn" : ""); m.textContent = t; };
+  async function call(body) {
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ pin: getPin(), ...body }) });
+    return r.json();
+  }
+  // tanggal PO = hari PO berikutnya (atau hari itu juga) sejak pesanan dibuat
+  function poDate(waktu) {
+    const m = String(waktu || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return "";
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    const target = DAYS.indexOf(String(S.poDay || "").toLowerCase());
+    if (target >= 0) d.setDate(d.getDate() + ((target - d.getDay() + 7) % 7));
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  const poLabel = s => { if (!s) return "-"; const [y, m, d] = s.split("-").map(Number); return `${S.poDay} ${d} ${MONTHS.at(m - 1)} ${y}`; };
+  const sisa = o => o.status_bayar === "Lunas" ? 0 : Math.max(0, (Number(o.total) || 0) - (o.status_bayar === "DP" ? Number(o.dp) || 0 : 0));
+
+  async function loadOrders() {
+    const warn = $("#o-warn");
+    if (!API) { warn.hidden = false; warn.textContent = "Stok/pesanan online belum tersambung (stockApi kosong)."; return; }
+    if (!getPin()) { omsg("Masukkan PIN untuk membuka daftar pesanan.", true); $("#o-pin").focus(); return; }
+    omsg("Memuat pesanan…");
+    try {
+      const d = await call({ action: "orders", limit: 1000 });
+      if (!d.ok) { omsg(d.error || "Gagal memuat.", true); return; }
+      orders = (d.orders || []).map(o => ({ ...o, po: poDate(o.waktu) }));
+      oLoaded = true;
+      $("#o-pin-box").hidden = true;
+      warn.hidden = true;
+      fillPoFilter();
+      renderOrders();
+      omsg(orders.length ? `${orders.length} pesanan dimuat.` : "Belum ada pesanan tercatat.");
+    } catch (e) {
+      omsg("Gagal memuat. Kalau baru update Code.gs, pastikan sudah Deploy → New version.", true);
+    }
+  }
+  function fillPoFilter() {
+    const sel = $("#o-po"), cur = sel.value;
+    const pos = [...new Set(orders.map(o => o.po).filter(Boolean))].sort().reverse();
+    const t = new Date(), next = poDate(`${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`);
+    sel.innerHTML = `<option value="">Semua PO</option>` + pos.map(p => `<option value="${esc(p)}">${esc(poLabel(p))}</option>`).join("");
+    sel.value = cur && pos.includes(cur) ? cur : (pos.includes(next) ? next : "");
+  }
+  function filtered() {
+    const q = $("#o-q").value.trim().toLowerCase(), po = $("#o-po").value, stg = $("#o-stage").value, pay = $("#o-pay").value;
+    return orders.filter(o =>
+      (!po || o.po === po) &&
+      (stg === "" || (stg === "aktif" ? !["Selesai", "Batal"].includes(o.status_pesanan) : o.status_pesanan === stg)) &&
+      (!pay || o.status_bayar === pay) &&
+      (!q || [o.nama, o.kode, o.items, o.wa].join(" ").toLowerCase().includes(q)));
+  }
+  function renderOrders() {
+    const list = filtered(), live = list.filter(o => o.status_pesanan !== "Batal");
+    const omzet = live.reduce((t, o) => t + (Number(o.total) || 0), 0);
+    const belum = live.reduce((t, o) => t + sisa(o), 0);
+    $("#o-summary").innerHTML = `
+      <div><small>Pesanan</small><b>${live.length}</b></div>
+      <div><small>Total nilai</small><b>${rpx(omzet)}</b></div>
+      <div><small>Sudah masuk</small><b>${rpx(omzet - belum)}</b></div>
+      <div><small>Belum lunas</small><b>${rpx(belum)}</b></div>`;
+    // rekap produksi
+    const agg = {};
+    live.forEach(o => (o.items_json || []).forEach(it => {
+      const k = it.name + (it.variant ? " (" + it.variant + ")" : "");
+      agg[k] = (agg[k] || 0) + (Number(it.qty) || 0);
+    }));
+    const rows = Object.entries(agg).sort((a, b) => b[1] - a[1]);
+    $("#o-rekap-card").hidden = !rows.length;
+    $("#o-rekap").innerHTML = rows.map(([k, n]) => `<tr><td>${esc(k)}</td><td class="num">× ${n}</td></tr>`).join("");
+    // daftar
+    $("#o-list").innerHTML = list.map(o => `
+      <article class="ocard${o.status_pesanan === "Batal" ? " batal" : ""}">
+        <div class="ocard-top"><b>${esc(o.nama || "(tanpa nama)")}<span class="tag ${o.sumber === "web" ? "web" : "admin"}">${o.sumber === "web" ? "web" : "admin"}</span></b>
+          <span>${esc(o.kode)} · ${esc(o.waktu)} · PO ${esc(poLabel(o.po))}</span></div>
+        <p class="items-line">${esc(o.items)}</p>
+        <p class="meta-line">${o.cara_terima === "kurir" ? "Kurir" + (o.alamat ? " — " + esc(o.alamat) : "") : "Pickup"}${o.wa ? " · WA " + esc(o.wa) : ""}${o.catatan ? " · " + esc(o.catatan) : ""}${o.status_bayar === "DP" ? " · DP " + rpx(o.dp) + ", sisa " + rpx(sisa(o)) : ""}${Number(o.ongkir) ? " · ongkir " + rpx(o.ongkir) : ""}</p>
+        <div class="ocard-foot">
+          <span class="tot">${rpx(o.total)}</span>
+          <select data-k="status_bayar" data-kode="${esc(o.kode)}" aria-label="Status bayar ${esc(o.kode)}">${PAYS.map(p => `<option${p === o.status_bayar ? " selected" : ""}>${p}</option>`).join("")}</select>
+          <select data-k="status_pesanan" data-kode="${esc(o.kode)}" aria-label="Tahap ${esc(o.kode)}">${STAGES.map(s => `<option${s === o.status_pesanan ? " selected" : ""}>${s}</option>`).join("")}</select>
+          <button type="button" class="btn btn-sm" data-open="${esc(o.kode)}">Invoice</button>
+          <button type="button" class="btn btn-sm" data-del="${esc(o.kode)}" aria-label="Hapus ${esc(o.kode)}">Hapus</button>
+        </div>
+      </article>`).join("") || (oLoaded ? `<p class="hint">Tidak ada pesanan yang cocok dengan filter.</p>` : "");
+  }
+  ["#o-q", "#o-po", "#o-stage", "#o-pay"].forEach(q => $(q).addEventListener("input", renderOrders));
+  $("#o-unlock").addEventListener("click", loadOrders);
+  $("#o-pin").addEventListener("keydown", e => { if (e.key === "Enter") loadOrders(); });
+  $("#o-reload").addEventListener("click", () => { oLoaded = false; loadOrders(); });
+
+  $("#o-list").addEventListener("change", async e => {
+    const s = e.target.closest("select[data-kode]"); if (!s) return;
+    const kode = s.dataset.kode, k = s.dataset.k, v = s.value;
+    omsg("Menyimpan…");
+    try {
+      const d = await call({ action: "updateOrder", kode, fields: { [k]: v } });
+      if (!d.ok) { omsg(d.error || "Gagal menyimpan.", true); return; }
+      const i = orders.findIndex(o => o.kode === kode);
+      if (i >= 0) orders[i] = { ...d.order, po: poDate(d.order.waktu) };
+      renderOrders(); omsg(`${kode}: ${v}`);
+    } catch (err) { omsg("Gagal menyimpan. Cek koneksi.", true); }
+  });
+  $("#o-list").addEventListener("click", async e => {
+    const open = e.target.closest("[data-open]"), del = e.target.closest("[data-del]");
+    if (open) {
+      const o = orders.find(x => x.kode === open.dataset.open); if (!o) return;
+      window.MadreInvoice.load({
+        no: o.kode, date: String(o.waktu).slice(0, 10), name: o.nama || "", phone: o.wa || "",
+        ship: o.cara_terima === "kurir" ? "kurir" : "pickup", addr: o.alamat || "", note: o.catatan || "",
+        items: (o.items_json || []).map(it => ({ id: it.id, name: it.name, variant: it.variant || "", qty: it.qty, price: it.price })),
+        ongkir: Number(o.ongkir) || 0, diskon: Number(o.diskon) || 0, dp: Number(o.dp) || 0,
+        status: o.status_bayar === "Lunas" ? "lunas" : o.status_bayar === "DP" ? "dp" : "belum"
+      });
+      history.replaceState(null, "", "#invoice"); show("invoice"); window.scrollTo(0, 0);
+    }
+    if (del) {
+      const kode = del.dataset.del;
+      if (del.dataset.confirm !== "1") { del.dataset.confirm = "1"; del.textContent = "Yakin hapus?"; setTimeout(() => { del.dataset.confirm = ""; del.textContent = "Hapus"; }, 4000); return; }
+      omsg("Menghapus…");
+      try {
+        const d = await call({ action: "deleteOrder", kode });
+        if (!d.ok) { omsg(d.error || "Gagal menghapus.", true); return; }
+        orders = orders.filter(o => o.kode !== kode); fillPoFilter(); renderOrders(); omsg(`${kode} dihapus.`);
+      } catch (err) { omsg("Gagal menghapus. Cek koneksi.", true); }
+    }
+  });
+
+  // tombol di tab Invoice
+  $("#save-order").addEventListener("click", async () => {
+    const out = (t, w) => { const m = $("#out-msg"); m.className = "msg" + (w ? " warn" : ""); m.textContent = t; };
+    if (!API) { out("Pesanan online belum tersambung (stockApi kosong).", true); return; }
+    if (!getPin()) { out("Isi PIN dulu di tab Pesanan atau Stok.", true); return; }
+    const s = window.MadreInvoice.get();
+    const items = (s.items || []).filter(it => it.name);
+    if (!items.length) { out("Belum ada item.", true); return; }
+    const prev = orders.find(o => o.kode === s.no);
+    const status_bayar = s.status === "lunas" ? "Lunas" : s.status === "dp" ? "DP" : (prev && prev.status_bayar === "Klaim QRIS" ? "Klaim QRIS" : "Belum bayar");
+    out("Menyimpan pesanan…");
+    try {
+      const d = await call({ action: "saveOrder", order: {
+        kode: s.no, nama: s.name, wa: s.phone, cara_terima: s.ship, alamat: s.ship === "kurir" ? s.addr : "", catatan: s.note,
+        items: items.map(it => ({ id: it.id, name: it.name, variant: it.variant || "", qty: it.qty, price: it.price })),
+        ongkir: s.ongkir, diskon: s.diskon, dp: s.status === "dp" ? s.dp : 0, status_bayar
+      } });
+      if (!d.ok) { out(d.error || "Gagal menyimpan.", true); return; }
+      out(`Tersimpan di daftar pesanan (${d.kode}, total ${rpx(d.total)}).`);
+      if (oLoaded) loadOrders();
+    } catch (e) { out("Gagal menyimpan. Kalau baru update Code.gs, pastikan sudah Deploy → New version.", true); }
+  });
   show(location.hash.slice(1) || "invoice");
 }
 </script>
