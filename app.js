@@ -138,9 +138,7 @@
       out.push(`Pengambilan: Pickup di ${S.location}`);
     }
     if (note) out.push(`Catatan: ${note}`);
-    out.push(payMode() === "qris"
-      ? `Pembayaran: sudah bayar via QRIS ${rp(total())} (bukti transfer saya lampirkan)`
-      : "Pembayaran: bayar nanti, tunggu konfirmasi admin");
+    out.push("Mohon konfirmasi pesanan dan info pembayarannya ya.");
     return out.join("\n");
   }
   function renderCart() {
@@ -169,9 +167,7 @@
   });
   const ship = () => ($('input[name="ship"]:checked') || {}).value || "pickup";
 
-  /* ---------- QRIS ---------- */
-  const Q = S.qris || {}, QR = window.MadreQRIS;
-  const qrisOK = !!(QR && window.MadreQR && QR.valid(Q.payload));
+  /* ---------- Kode pesanan ---------- */
   let code = "";
   const pad = n => String(n).padStart(2, "0");
   const orderCode = () => {
@@ -181,38 +177,8 @@
     }
     return code;
   };
-  const payMode = () => (!qrisOK || ship() === "kurir") ? "later" : (($('input[name="pay"]:checked') || {}).value || "qris");
-  const qrText = () => Q.mode === "static" ? Q.payload : QR.dynamic(Q.payload, total());
-  let lastQR = "";
-  function updatePay() {
-    const kurir = ship() === "kurir", mode = payMode();
-    $("#pay-field").hidden = !qrisOK || kurir;
-    $("#pay-kurir-hint").hidden = !qrisOK || !kurir;
-    $("#qris-box").hidden = mode !== "qris" || !cart.length;
-    send.textContent = mode === "qris" ? "Sudah bayar, kirim pesanan via WA" : "Kirim pesanan via WhatsApp";
-    $("#drawer-note").textContent = mode === "qris"
-      ? "Setelah chat terbuka, lampirkan screenshot bukti bayar ya."
-      : "Jadwal pickup dan ongkir kurir dikonfirmasi admin di WhatsApp.";
-    if (mode !== "qris" || !cart.length) return;
-    const txt = qrText();
-    if (txt !== lastQR) { $("#qris-img").innerHTML = QR.svg(txt, "QRIS " + (Q.merchant || S.brand)); lastQR = txt; }
-    $("#qris-amount").textContent = rp(total());
-    $("#qris-merchant").textContent = Q.merchant || S.brand;
-    $("#order-code").textContent = orderCode();
-    $("#qris-tip").textContent = Q.mode === "static"
-      ? `Masukkan nominal ${rp(total())} saat bayar. Bayar dari HP ini? Simpan gambar QR, lalu pilih "upload dari galeri" di aplikasi pembayaranmu.`
-      : `Nominal sudah otomatis terisi. Bayar dari HP ini? Simpan gambar QR, lalu pilih "upload dari galeri" di aplikasi pembayaranmu.`;
-  }
-  $$('input[name="pay"]').forEach(r => r.addEventListener("change", () => { updatePay(); send.href = (cart.length && !cart.some(l => statusOf(byId(l.id)) === "habis")) ? waLink(message()) : "#"; }));
-  $("#qris-save").addEventListener("click", () => {
-    if (!qrisOK || !cart.length) return;
-    try {
-      const a = document.createElement("a");
-      a.href = QR.png(qrText(), 900); a.download = `QRIS-${orderCode()}.png`;
-      document.body.appendChild(a); a.click(); a.remove();
-      track("simpan_qris", { currency: "IDR", value: total() });
-    } catch (e) {}
-  });
+  // Pembayaran selalu setelah konfirmasi admin (invoice + QRIS dikirim dari halaman admin)
+  function updatePay() {}
   const refreshLink = () => { send.href = (cart.length && !cart.some(l => statusOf(byId(l.id)) === "habis")) ? waLink(message()) : "#"; };
   ["#buyer-name", "#buyer-note", "#buyer-addr", "#buyer-phone"].forEach(q => $(q).addEventListener("input", refreshLink));
   /* ---------- Catat pesanan ke Google Sheet (riwayat pesanan) ---------- */
@@ -228,7 +194,7 @@
         cara_terima: ship(),
         alamat: ship() === "kurir" ? $("#buyer-addr").value.trim() : "",
         catatan: $("#buyer-note").value.trim(),
-        metode_bayar: payMode() === "qris" ? "qris" : "nanti",
+        metode_bayar: "nanti",
         items: cart.map(l => { const p = byId(l.id); return { id: l.id, name: p.name, variant: l.v || "", qty: l.q, price: priceOf(p, l.v), status: statusOf(p) }; })
       }
     });
@@ -247,7 +213,7 @@
     if (!cart.length || cart.some(l => statusOf(byId(l.id)) === "habis")) return;
     recordOrder();
     track("kirim_pesanan_wa", {
-      currency: "IDR", value: total(), jumlah_item: count(), cara_terima: ship(), pembayaran: payMode(), kode_pesanan: orderCode(),
+      currency: "IDR", value: total(), jumlah_item: count(), cara_terima: ship(), kode_pesanan: orderCode(),
       items: cart.map(l => { const p = byId(l.id); return { item_id: l.id, item_name: p.name, item_variant: l.v || undefined, price: priceOf(p, l.v), quantity: l.q }; })
     });
   });

@@ -177,29 +177,14 @@
       <label class="field" id="addr-field" hidden>Alamat pengiriman<textarea id="buyer-addr" rows="2" autocomplete="street-address" placeholder="Jalan, nomor rumah, kelurahan, kecamatan"></textarea></label>
       <label class="field">Catatan (opsional)<input id="buyer-note" type="text" placeholder="Contoh: pickup sore, atau patokan rumah"></label>
       <div class="drawer-total"><span>Total</span><strong data-cart-total>Rp0</strong></div>
-      <fieldset class="ship" id="pay-field">
-        <legend>Pembayaran</legend>
-        <label class="opt" id="pay-qris-opt"><input type="radio" name="pay" value="qris" checked><span><b>Bayar sekarang pakai QRIS</b><small>DANA, GoPay, OVO, ShopeePay, m-banking</small></span></label>
-        <label class="opt"><input type="radio" name="pay" value="later"><span><b>Bayar nanti</b><small>Setelah admin konfirmasi pesanan</small></span></label>
-      </fieldset>
-      <p class="pay-hint" id="pay-kurir-hint" hidden>Untuk kurir, bayarnya nanti ya: admin kirim invoice + QRIS setelah ongkir dihitung.</p>
-      <div class="qris-box" id="qris-box" hidden>
-        <div class="qris-head"><b>Scan &amp; bayar</b><span id="qris-amount">Rp0</span></div>
-        <div class="qris-img" id="qris-img"></div>
-        <p class="qris-meta"><span id="qris-merchant"></span> · Kode pesanan <b id="order-code"></b></p>
-        <p class="qris-tip" id="qris-tip">Nominal sudah otomatis terisi. Bayar dari HP ini? Simpan gambar QR, lalu pilih "upload dari galeri" di aplikasi pembayaranmu.</p>
-        <button type="button" class="btn btn-cream btn-block" id="qris-save">Simpan gambar QRIS</button>
-      </div>
       <a class="btn btn-ink btn-block" id="send-wa" href="#" target="_blank" rel="noopener">Kirim pesanan via WhatsApp</a>
-      <p class="drawer-note" id="drawer-note">Jadwal pickup dan ongkir kurir dikonfirmasi admin di WhatsApp.</p>
+      <p class="drawer-note" id="drawer-note">Admin akan konfirmasi pesanan, jadwal, ongkir, dan cara bayar (QRIS/transfer) lewat WhatsApp.</p>
       <p class="drawer-note privacy-note">Detail pesanan dicatat Madre Kitchen hanya untuk mengurus pesananmu.</p>
     </div>
   </aside>
 </div>
 
 <script src="data/products.js"></script>
-<script src="qr.js"></script>
-<script src="qris.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
