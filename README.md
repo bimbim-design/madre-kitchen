@@ -2,6 +2,25 @@
 
 Website statis (HTML + CSS + JS biasa, tanpa build). Bisa dibuka langsung dengan double-click `index.html`.
 
+## Daftar URL
+
+| Apa | URL | Siapa yang pakai |
+|---|---|---|
+| Website pembeli | https://madre-kitchen.vercel.app | Pembeli |
+| Halaman admin: Invoice | https://madre-kitchen.vercel.app/admin.html#invoice | Admin |
+| Halaman admin: Pesanan | https://madre-kitchen.vercel.app/admin.html#pesanan | Admin (PIN) |
+| Halaman admin: Stok | https://madre-kitchen.vercel.app/admin.html#stok | Admin (PIN) |
+| Halaman admin: Status sistem | https://madre-kitchen.vercel.app/admin.html#status | Admin |
+| Repo GitHub | https://github.com/bimbim-design/madre-kitchen | Developer |
+| Data produk, kontak, QRIS | [data/products.js](data/products.js) | Developer |
+| Kode Apps Script | [apps-script/Code.gs](apps-script/Code.gs) | Developer |
+| API stok & pesanan (`stockApi`) | lihat `stockApi` di [data/products.js](data/products.js) | Website (otomatis) |
+| Dashboard Vercel | https://vercel.com/dashboard → project `madre-kitchen` | Developer |
+| Google Sheet "Madre Kitchen Stok" | Google Drive akun pengelola → cari "Madre Kitchen Stok" | Admin (privat) |
+| Project Apps Script "Madre Kitchen Stok API" | https://script.google.com → My Projects | Developer (privat) |
+
+Google Sheet berisi data pribadi pembeli (nama, no. WA, alamat). Jangan bagikan ke publik dan jangan tulis link-nya di repo publik.
+
 ## Struktur folder
 
 ```
