@@ -21,6 +21,153 @@ Website statis (HTML + CSS + JS biasa, tanpa build). Bisa dibuka langsung dengan
 
 Google Sheet berisi data pribadi pembeli (nama, no. WA, alamat). Jangan bagikan ke publik dan jangan tulis link-nya di repo publik.
 
+## Sumber data & template
+
+Ringkasan di mana setiap data disimpan, bentuk datanya, dan file yang perlu diubah. Website tidak punya database server: data statis ada di repo, data yang berubah-ubah (stok, pesanan) ada di Google Sheet lewat Apps Script.
+
+| Fitur | Sumber data | Diubah lewat | Dibaca oleh |
+|---|---|---|---|
+| QRIS | `SITE.qris` di [data/products.js](data/products.js) | Edit file + commit | Invoice di `admin.html` |
+| Template chat WhatsApp | Kode di [app.js](app.js) (`message()`) + `SITE` di products.js | Edit file + commit | Keranjang di `index.html` |
+| List produk & foto | `PRODUCTS` di [data/products.js](data/products.js) + folder [images/products/](images/products) | Edit file / upload foto + commit | Katalog, keranjang, invoice, tab Stok |
+| Manajemen stok | Google Sheet tab **Stok** (via Apps Script) | Admin → tab **Stok** (PIN) atau edit Sheet langsung | Katalog (badge Ready/PO/Habis) |
+| Riwayat pesanan | Google Sheet tab **Pesanan** (via Apps Script) | Otomatis dari keranjang + admin → tab **Pesanan** | Admin → tab Pesanan |
+| Template invoice | Kode di [admin.html](admin.html) + `SITE.payment`, `SITE.qris` | Edit file + commit | Admin → tab **Invoice** |
+
+### 1. QRIS
+
+- **Lokasi:** objek `qris` di dalam `window.SITE`, file `data/products.js`.
+- **Field:**
+
+  | Field | Isi |
+  |---|---|
+  | `payload` | Teks hasil scan stiker QRIS (diawali `000201`, diakhiri `6304` + 4 karakter CRC). Satu karakter salah = QR ditolak. |
+  | `mode` | `"dynamic"` = nominal otomatis terisi sesuai total invoice. `"static"` = pembeli mengetik nominal sendiri. |
+  | `merchant` | Nama merchant yang tampil di invoice. |
+  | `nmid` | NMID dari stiker QRIS (hanya informasi). |
+
+- **Cara kerja:** [qris.js](qris.js) mengecek CRC payload, lalu untuk mode `dynamic` mengubah tag `010211` → `010212`, menambah tag `54` (nominal) sebelum `5802ID`, dan menghitung ulang CRC16. [qr.js](qr.js) menggambar QR-nya di browser (tanpa layanan luar).
+- **Dipakai di:** invoice (nominal = total, atau sisa bayar kalau DP). Keranjang pembeli tidak menampilkan QRIS: pembayaran selalu setelah konfirmasi admin.
+- **Ganti QRIS:** scan stiker baru, salin teksnya ke `payload`, commit. Cek tab **Status sistem** di admin: baris QRIS harus centang hijau.
+- **Kalau ada aplikasi yang menolak QR nominal otomatis:** ganti `mode` ke `"static"`.
+
+### 2. Template chat WhatsApp
+
+Ada dua template:
+
+**a. Pesanan dari keranjang** (`message()` di `app.js`), dikirim pembeli ke nomor `SITE.whatsapp`:
+
+```text
+Halo Madre Kitchen! Saya mau ikut PO hari Rabu:
+
+- 1x Brownies 2 Rasa [PO Rabu] = Rp63.000
+- 2x Oatmeal Brownies Cup [Ready] = Rp20.000
+
+Total: Rp83.000
+Kode pesanan: MK-0712-1602-63
+Nama: Bu Rina
+No. WA: 0812xxxx
+Pengambilan: Pickup/COD di Jatikramat, Bekasi
+Mohon konfirmasi pesanan dan info pembayarannya ya.
+```
+
+| Bagian | Sumber |
+|---|---|
+| Nama toko, hari PO, lokasi | `SITE.brand`, `SITE.poDay`, `SITE.location` |
+| Baris item | Keranjang: `qty`, nama produk, varian dalam `( )`, status stok dalam `[ ]` |
+| Kode pesanan | Dibuat di browser: `MK-TGLBLN-JAMMENIT-XX` |
+| Nama, No. WA, alamat, catatan | Form di keranjang (alamat hanya kalau pilih kurir) |
+
+Format baris item (`- 2x Nama (Varian) [Status] = RpX`) juga dibaca ulang oleh tombol **Baca pesanan** di invoice, jadi kalau formatnya diubah, parser di `admin.html` ikut disesuaikan.
+
+**b. Chat umum** (tombol "Chat WhatsApp" dan nomor WA di footer): `Halo Madre Kitchen! Mau tanya-tanya soal PO hari Rabu dong.`
+
+Link dibuat dengan format `https://wa.me/<SITE.whatsapp>?text=<pesan>`. Nomor ditulis format internasional tanpa `+` dan spasi.
+
+### 3. List produk & foto
+
+- **Lokasi data:** array `window.PRODUCTS` di `data/products.js`. Foto di `images/products/` (WebP, 800×1000 px, rasio 4:5).
+- **Field per produk:**
+
+  | Field | Wajib | Isi |
+  |---|---|---|
+  | `id` | Ya | Kode unik, huruf kecil dan tanda `-`. Dipakai stok, keranjang, dan pesanan. **Jangan diganti** setelah produk punya stok/pesanan. |
+  | `name` | Ya | Nama yang tampil. |
+  | `category` | Ya | `cup`, `box`, atau `asin` (menentukan tab filter). |
+  | `badge` | Tidak | Label kecil di pojok foto. |
+  | `price` | Ya | Angka tanpa titik, contoh `63000`. |
+  | `variants` | Tidak | Pilihan harga: `[{ label: "Normal", price: 130000 }, …]`. |
+  | `image` | Ya | Path foto, contoh `images/products/nama.webp`. |
+  | `desc` | Tidak | Deskripsi singkat. |
+  | `status` | Tidak | Status cadangan kalau stok online mati (`ready`/`po`/`habis`). |
+
+- **Produk saat ini:**
+
+| Foto | id | Nama | Kategori | Badge | Harga |
+|---|---|---|---|---|---|
+| <img src="images/products/cheesecake-brownies-cup.webp" width="72" alt="Cheesecake Brownies Cup"> | `cheesecake-brownies-cup` | Cheesecake Brownies Cup | Cup Series | Cup Series | Rp10.000 |
+| <img src="images/products/oatmeal-brownies-cup.webp" width="72" alt="Oatmeal Brownies Cup"> | `oatmeal-brownies-cup` | Oatmeal Brownies Cup | Cup Series | Cup Series | Rp10.000 |
+| <img src="images/products/matcha-oatmeal-cup.webp" width="72" alt="Matcha Oatmeal Brownies Cup"> | `matcha-oatmeal-cup` | Matcha Oatmeal Brownies Cup | Cup Series | Cup Series | Rp10.000 |
+| <img src="images/products/carrot-cake-cup.webp" width="72" alt="Carrot Cake Cup"> | `carrot-cake-cup` | Carrot Cake Cup | Cup Series | Cup Series | Rp10.000 |
+| <img src="images/products/brownies-mix-3-rasa.webp" width="72" alt="Brownies Mix 3 Rasa"> | `brownies-mix-3-rasa` | Brownies Mix 3 Rasa | Box & Loyang | Best buat icip | Rp63.000 |
+| <img src="images/products/brownies-2-rasa.webp" width="72" alt="Brownies 2 Rasa"> | `brownies-2-rasa` | Brownies 2 Rasa | Box & Loyang | Box | Rp63.000 |
+| <img src="images/products/oatmeal-cheese-filling.webp" width="72" alt="Oatmeal Brownies Cheese Filling"> | `oatmeal-cheese-filling` | Oatmeal Brownies Cheese Filling | Box & Loyang | Box | Rp65.000 |
+| <img src="images/products/oatmeal-almond.webp" width="72" alt="Oatmeal Brownies Almond"> | `oatmeal-almond` | Oatmeal Brownies Almond | Box & Loyang | Box | Rp63.000 |
+| <img src="images/products/matcha-oatmeal-medium.webp" width="72" alt="Matcha Oatmeal Brownies"> | `matcha-oatmeal-medium` | Matcha Oatmeal Brownies | Box & Loyang | Medium | Rp60.000 |
+| <img src="images/products/carrot-cake-medium.webp" width="72" alt="Carrot Cake"> | `carrot-cake-medium` | Carrot Cake | Box & Loyang | Medium | Rp60.000 |
+| <img src="images/products/cheesecake-brownies-large.webp" width="72" alt="Cheesecake Brownies"> | `cheesecake-brownies-large` | Cheesecake Brownies | Box & Loyang | Large 22×22 | Normal Rp130.000<br>Extra Thick Rp180.000 |
+| <img src="images/products/potato-au-gratin-cup.webp" width="72" alt="Potato Au Gratin Cup"> | `potato-au-gratin-cup` | Potato Au Gratin Cup | Asin | Cup Series | Rp10.000 |
+| <img src="images/products/macaroni-schotel-cup.webp" width="72" alt="Macaroni Schotel Cup"> | `macaroni-schotel-cup` | Macaroni Schotel Cup | Asin | Cup Series | Rp10.000 |
+| <img src="images/products/macaroni-schotel-large.webp" width="72" alt="Macaroni Schotel Chicken & Cheese"> | `macaroni-schotel-large` | Macaroni Schotel Chicken & Cheese | Asin | Large 22×22 | Rp160.000 |
+
+- **Tambah produk:** upload foto ke `images/products/`, salin satu blok produk di `products.js`, ganti isinya, commit. Produk baru otomatis muncul di tab Stok admin dengan status PO.
+
+### 4. Manajemen stok
+
+- **Lokasi:** Google Sheet "Madre Kitchen Stok", tab **Stok**. Dibaca/ditulis lewat Apps Script ([apps-script/Code.gs](apps-script/Code.gs)) di URL `SITE.stockApi`.
+- **Kolom tab Stok:**
+
+  | Kolom | Isi |
+  |---|---|
+  | `id` | Sama dengan `id` produk di products.js |
+  | `nama` | Nama produk (informasi) |
+  | `status` | `ready`, `po`, atau `habis` |
+  | `diubah` | Waktu terakhir diubah (WIB) |
+
+- **Alur:**
+  1. Admin → tab **Stok** → pilih status → isi PIN → Simpan. Apps Script mengecek `ADMIN_PIN` (Script properties), lalu menulis ke Sheet.
+  2. Katalog memanggil `GET stockApi` saat dibuka → menampilkan badge **Ready** / **PO Rabu** / **Habis**. Produk habis jadi abu-abu, pindah ke bawah, tidak bisa dipesan.
+  3. Kalau API tidak bisa dihubungi, katalog memakai `status` produk atau `SITE.defaultStatus` (`po`).
+- **API:**
+
+  | Request | PIN | Hasil |
+  |---|---|---|
+  | `GET stockApi` | Tidak | `{ ok, stock: { id: status }, updated }` |
+  | `POST { pin, updates: [{ id, name, status }] }` | Ya | Simpan status, balikan stok terbaru |
+
+- **Keamanan:** salah PIN 5× → simpan dikunci 10 menit. PIN tidak pernah ada di kode website.
+
+### 5. Template invoice
+
+- **Lokasi:** tab **Invoice** di [admin.html](admin.html). Isinya dari pesan WA yang ditempel atau dari tab **Pesanan** (tombol Invoice).
+- **Sumber tiap bagian invoice:**
+
+  | Bagian | Sumber |
+  |---|---|
+  | Logo, nama toko, footer (lokasi, WA, IG) | `SITE` + `images/brand/logo-cream.webp` |
+  | Nomor invoice | Kode pesanan dari WA, atau dibuat otomatis `MK-TGLBLN-JAMMENIT-XX` |
+  | Pembeli, cara terima, alamat, catatan | Hasil baca pesan WA / data pesanan |
+  | Item, qty, harga | Hasil baca pesan WA, dicocokkan ke `PRODUCTS` (bisa diedit manual) |
+  | Ongkir, diskon, DP, status bayar | Diisi admin |
+  | QRIS | `SITE.qris`, nominal = total (atau sisa kalau DP) |
+  | Rekening | `SITE.payment` (`bank`, `accountName`, `accountNumber`, `note`), disembunyikan kalau masih placeholder |
+
+- **Status bayar di invoice:** Belum bayar / DP (tampil "Sudah dibayar" dan "Sisa bayar") / Lunas (blok pembayaran disembunyikan).
+- **Output:** Download PNG (html2canvas dari cdnjs), Simpan PDF (print A5), Copy ringkasan teks.
+- **Simpan ke daftar pesanan:** menulis ke tab **Pesanan** di Sheet (`action: "saveOrder"`, butuh PIN).
+- **Kolom tab Pesanan:** `kode, waktu, sumber (web/admin), nama, wa, cara_terima, alamat, items, items_json, subtotal, ongkir, diskon, total, dp, status_bayar, status_pesanan, metode_bayar, catatan, diubah`. Tahap pesanan: Baru → Diproses → Siap → Selesai / Batal.
+
+
 ## Struktur folder
 
 ```
