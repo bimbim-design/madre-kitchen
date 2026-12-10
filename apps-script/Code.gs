@@ -17,10 +17,23 @@
  *   { pin, action:"saveOrder", order:{…} }        → simpan/ubah pesanan dari admin (PIN)
  *   { pin, action:"updateOrder", kode, fields:{…}}→ ubah status pesanan (PIN)
  *   { pin, action:"deleteOrder", kode }           → hapus pesanan (PIN)
+ *   { pin, action:"products" }                    → semua produk + data internal (PIN)
+ *   { pin, action:"saveProduct", product:{…} }    → tambah/ubah produk (PIN)
+ *   { pin, action:"deleteProduct", id }           → hapus produk (PIN)
+ *   { pin, action:"uploadImage", name, dataUrl }  → simpan foto ke Google Drive (PIN)
+ *
+ * Data internal produk (sumber, vendor, harga modal) TIDAK PERNAH dikirim lewat GET publik.
  */
 
 const SHEET_NAME = "Stok";
 const ORDER_SHEET = "Pesanan";
+const PRODUCT_SHEET = "Produk";
+const PHOTO_FOLDER = "Madre Kitchen - Foto Produk";
+const API_VERSION = 3;
+const PRODUCT_COLS = ["id", "nama", "deskripsi", "kelompok", "format", "badge", "harga", "harga_promo", "varian_json",
+  "foto", "foto_id", "status", "tampil", "urutan", "sumber", "vendor", "harga_modal", "diubah"];
+const GROUPS = ["manis", "asin"];
+const FORMATS = ["cup", "box", "medium", "large", "lainnya"];
 const VALID = ["ready", "po", "habis"];
 const PAY = ["Belum bayar", "Klaim QRIS", "DP", "Lunas"];
 const STAGE = ["Baru", "Diproses", "Siap", "Selesai", "Batal"];
@@ -65,6 +78,13 @@ function read_() {
   return { stock, updated };
 }
 function saveStock_(updates) {
+  // status juga ditulis ke tab Produk kalau produknya sudah ada di sana
+  const psh = productSheet_();
+  const prows = productRows_();
+  (Array.isArray(updates) ? updates : []).forEach(u => {
+    const r = prows.find(x => String(x.id) === String(u.id));
+    if (r && VALID.indexOf(String(u.status).toLowerCase()) >= 0) psh.getRange(r._row, PRODUCT_COLS.indexOf("status") + 1).setValue(String(u.status).toLowerCase());
+  });
   const sh = sheet_();
   const last = sh.getLastRow();
   const ids = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(r => String(r[0]).trim()) : [];
@@ -159,11 +179,103 @@ function writeOrder_(o, source) {
   return { ok: true, kode, total };
 }
 
+/* ---------- produk ---------- */
+function productSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(PRODUCT_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(PRODUCT_SHEET);
+    sh.getRange(1, 1, 1, PRODUCT_COLS.length).setValues([PRODUCT_COLS]).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function productRows_() {
+  const sh = productSheet_();
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, PRODUCT_COLS.length).getValues().map((r, i) => {
+    const o = { _row: i + 2 };
+    PRODUCT_COLS.forEach((k, j) => o[k] = r[j]);
+    try { o.varian_json = JSON.parse(o.varian_json || "[]"); } catch (e) { o.varian_json = []; }
+    o.tampil = o.tampil === true || String(o.tampil).toUpperCase() === "TRUE";
+    return o;
+  }).filter(o => String(o.id).trim());
+}
+// versi publik: hanya field yang boleh dilihat pembeli
+function publicProduct_(o) {
+  return {
+    id: String(o.id), name: String(o.nama), desc: String(o.deskripsi || ""),
+    group: GROUPS.indexOf(o.kelompok) >= 0 ? o.kelompok : "manis",
+    format: FORMATS.indexOf(o.format) >= 0 ? o.format : "lainnya",
+    badge: String(o.badge || ""), price: num_(o.harga), promo: num_(o.harga_promo) || 0,
+    variants: (o.varian_json || []).map(v => ({ label: txt_(v.label, 40), price: num_(v.price), promo: num_(v.promo) || 0 })).filter(v => v.label),
+    image: String(o.foto || ""), status: VALID.indexOf(o.status) >= 0 ? o.status : "po", order: Number(o.urutan) || 0
+  };
+}
+function privateProduct_(o) {
+  const p = publicProduct_(o);
+  p.visible = o.tampil; p.source = o.sumber === "vendor" ? "vendor" : "sendiri";
+  p.vendor = String(o.vendor || ""); p.cost = num_(o.harga_modal); p.imageId = String(o.foto_id || ""); p.updated = String(o.diubah || "");
+  return p;
+}
+function saveProduct_(p) {
+  const id = txt_(p.id, 60).toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{1,59}$/.test(id)) return { ok: false, error: "ID produk hanya huruf kecil, angka, dan tanda -" };
+  const name = txt_(p.name, 120);
+  if (!name) return { ok: false, error: "Nama produk wajib diisi" };
+  const variants = (Array.isArray(p.variants) ? p.variants : []).slice(0, 10)
+    .map(v => ({ label: txt_(v.label, 40), price: num_(v.price), promo: num_(v.promo) || 0 })).filter(v => v.label && v.price);
+  const sh = productSheet_();
+  const rows = productRows_();
+  const prev = rows.find(r => String(r.id) === id);
+  const values = [
+    id, safe_(name), safe_(txt_(p.desc, 500)),
+    GROUPS.indexOf(p.group) >= 0 ? p.group : "manis",
+    FORMATS.indexOf(p.format) >= 0 ? p.format : "lainnya",
+    safe_(txt_(p.badge, 30)), num_(p.price), num_(p.promo) || "",
+    JSON.stringify(variants),
+    /^https:\/\//.test(String(p.image || "")) || /^images\//.test(String(p.image || "")) ? String(p.image).slice(0, 300) : (prev ? prev.foto : ""),
+    txt_(p.imageId, 80) || (prev ? prev.foto_id : ""),
+    VALID.indexOf(p.status) >= 0 ? p.status : (prev ? prev.status : "po"),
+    p.visible === false ? false : true,
+    Number(p.order) || (prev ? prev.urutan : rows.length + 1),
+    p.source === "vendor" ? "vendor" : "sendiri",
+    safe_(txt_(p.vendor, 80)), num_(p.cost),
+    asText_(now_())
+  ];
+  if (prev) sh.getRange(prev._row, 1, 1, values.length).setValues([values]);
+  else sh.appendRow(values);
+  return { ok: true, id };
+}
+function photoFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const fid = props.getProperty("PHOTO_FOLDER_ID");
+  if (fid) { try { return DriveApp.getFolderById(fid); } catch (e) {} }
+  const folder = DriveApp.createFolder(PHOTO_FOLDER);
+  props.setProperty("PHOTO_FOLDER_ID", folder.getId());
+  return folder;
+}
+function uploadImage_(name, dataUrl) {
+  const m = String(dataUrl || "").match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+  if (!m) return { ok: false, error: "Format foto tidak didukung" };
+  const bytes = Utilities.base64Decode(m[2]);
+  if (bytes.length > 3 * 1024 * 1024) return { ok: false, error: "Foto terlalu besar (maks 3 MB)" };
+  const ext = m[1].split("/")[1].replace("jpeg", "jpg");
+  const file = photoFolder_().createFile(Utilities.newBlob(bytes, m[1], txt_(name, 60).replace(/[^\w-]+/g, "-") + "." + ext));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  const id = file.getId();
+  return { ok: true, id, url: "https://lh3.googleusercontent.com/d/" + id + "=w1000" };
+}
+
 /* ---------- endpoints ---------- */
 function doGet() {
   try {
     const d = read_();
-    return json_({ ok: true, stock: d.stock, updated: d.updated });
+    const rows = productRows_();
+    const products = rows.filter(r => r.tampil).map(publicProduct_).sort((a, b) => a.order - b.order);
+    rows.forEach(r => { if (VALID.indexOf(r.status) >= 0) d.stock[String(r.id)] = r.status; });
+    return json_({ ok: true, version: API_VERSION, stock: d.stock, updated: d.updated, products });
   } catch (err) {
     return json_({ ok: false, error: "Gagal membaca sheet" });
   }
@@ -243,6 +355,21 @@ function doPost(e) {
       if (row < 0) return json_({ ok: false, error: "Pesanan tidak ditemukan" });
       sh.deleteRow(row);
       return json_({ ok: true });
+    }
+    if (body.action === "products") {
+      return json_({ ok: true, version: API_VERSION, products: productRows_().map(privateProduct_).sort((a, b) => a.order - b.order) });
+    }
+    if (body.action === "saveProduct") {
+      return json_(saveProduct_(body.product || {}));
+    }
+    if (body.action === "deleteProduct") {
+      const r = productRows_().find(x => String(x.id) === txt_(body.id, 60));
+      if (!r) return json_({ ok: false, error: "Produk tidak ditemukan" });
+      productSheet_().deleteRow(r._row);
+      return json_({ ok: true });
+    }
+    if (body.action === "uploadImage") {
+      return json_(uploadImage_(body.name, body.dataUrl));
     }
     // default: simpan stok (kompatibel dengan versi sebelumnya)
     const changed = saveStock_(body.updates);

@@ -146,6 +146,47 @@ details.card[open] summary{margin-bottom:12px}
 .ocard:hover{transform:translateY(-2px)}
 .ocard:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
 
+/* Produk */
+.plist{display:grid;gap:10px}
+.prow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--paper);border:2.5px solid var(--ink);border-radius:14px;padding:10px 12px;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+.prow.arsip{opacity:.55}
+.prow img{width:64px;height:80px;object-fit:cover;border:2px solid var(--ink);border-radius:10px;background:#eadfcb}
+.prow h3{font:700 15px/1.3 var(--body)}
+.prow .meta{color:var(--muted);font-size:13px}
+.prow .pr{font-weight:700;font-size:14px}
+.prow .pr s{color:var(--muted);font-weight:500;margin-right:4px}
+.prow-side{display:grid;gap:6px;justify-items:end}
+@media (max-width:640px){.prow{grid-template-columns:56px minmax(0,1fr)}.prow img{width:56px;height:70px}.prow-side{grid-column:1/-1;justify-items:stretch}}
+.tag.vendor{background:#ffd9a8}.tag.sendiri{background:#e9e0cf}
+.migrate{border-color:var(--orange)}
+.migrate h3{font:700 17px var(--body)}
+.lbl{margin:0 0 6px;font-weight:700;font-size:14px}
+.pe-photo{display:grid;grid-template-columns:160px minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:520px){.pe-photo{grid-template-columns:120px minmax(0,1fr)}}
+.pe-canvas-wrap{position:relative;aspect-ratio:4/5;border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:#eadfcb}
+.pe-canvas-wrap canvas,.pe-canvas-wrap img{width:100%;height:100%;display:block;object-fit:cover}
+.pe-canvas-wrap [hidden]{display:none}
+.pe-empty{position:absolute;inset:0;margin:0;display:grid;place-items:center;font-size:13px;color:var(--muted)}
+.pe-file{position:relative;overflow:hidden;justify-self:start}
+.pe-file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
+.var-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 40px;gap:8px;align-items:end}
+.var-row .x{width:40px;height:44px;border:2px solid var(--ink);border-radius:12px;background:var(--cream);cursor:pointer;font-weight:700}
+.internal{border-style:dashed}
+.margin{margin:0;font-weight:700}
+.danger{border-color:#b3261e}
+.pcard{background:var(--paper);border:2.5px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:5px 5px 0 var(--ink);max-width:300px}
+.pcard .ph{position:relative;aspect-ratio:4/5;background:#eadfcb;border-bottom:2.5px solid var(--ink)}
+.pcard .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.pcard .bd{padding:14px;display:grid;gap:6px}
+.pcard h3{font-size:20px}
+.pcard p{margin:0;font-size:14px;color:var(--muted)}
+.pcard .price{font:400 22px/1 var(--display)}
+.pcard .price s{font:500 14px var(--body);color:var(--muted);margin-right:4px}
+.pbadge{position:absolute;left:10px;top:10px;padding:4px 10px;border:2px solid var(--ink);border-radius:999px;font:700 12px var(--body);background:var(--lime)}
+.pstock{position:absolute;right:10px;top:10px;padding:4px 10px;border:2px solid var(--ink);border-radius:999px;font:700 12px var(--body)}
+.pstock.ready{background:#2fbf71;color:#fff}.pstock.po{background:var(--orange);color:var(--cream)}.pstock.habis{background:var(--ink);color:var(--cream)}
+
 /* Pesanan */
 .wrap-admin.wide{max-width:1100px}
 .o-pin{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
@@ -236,7 +277,7 @@ details.card[open] summary{margin-bottom:12px}
 </header>
 <nav class="tabs" role="tablist" aria-label="Menu admin">
   <button type="button" role="tab" class="tab" id="t-pesanan" data-tab="pesanan" aria-selected="true">Pesanan</button>
-  <button type="button" role="tab" class="tab" id="t-stok" data-tab="stok" aria-selected="false">Stok</button>
+  <button type="button" role="tab" class="tab" id="t-produk" data-tab="produk" aria-selected="false">Produk</button>
   <button type="button" role="tab" class="tab" id="t-status" data-tab="status" aria-selected="false">Status sistem</button>
 </nav>
 
@@ -413,32 +454,113 @@ details.card[open] summary{margin-bottom:12px}
   </div>
 </section>
 
-<section id="tab-stok" data-panel="stok" role="tabpanel" aria-labelledby="t-stok" hidden>
-  <div class="wrap-admin">
-    <div class="card stack">
-      <div class="stok-head">
-        <div>
-          <h2>Status stok</h2>
-          <p class="hint" id="stok-sub">Pilih status tiap produk, lalu tekan Simpan. Website pembeli ikut berubah dalam beberapa detik.</p>
+<section id="tab-produk" data-panel="produk" role="tabpanel" aria-labelledby="t-produk" hidden>
+  <div class="wrap-admin wide o-wrap">
+    <div class="o-head">
+      <div class="o-titlebar">
+        <h2>Produk</h2>
+        <div class="actions">
+          <button type="button" class="btn btn-sm btn-ink" id="p-new">+ Produk baru</button>
+          <button type="button" class="btn btn-sm" id="p-reload">Muat ulang</button>
         </div>
-        <button type="button" class="btn btn-sm" id="stok-reload">Muat ulang</button>
       </div>
-      <p class="warnbox" id="stok-warn" hidden></p>
-      <div class="legend"><span class="pill ready">Ready</span> bisa langsung dikirim · <span class="pill po">PO</span> ikut jadwal PO · <span class="pill habis">Habis</span> tidak bisa dipesan</div>
-      <div class="bulk">
-        <span>Ubah semua:</span>
-        <button type="button" class="btn btn-sm" data-bulk="ready">Ready</button>
-        <button type="button" class="btn btn-sm" data-bulk="po">PO</button>
-        <button type="button" class="btn btn-sm" data-bulk="habis">Habis</button>
+      <p class="warnbox" id="p-warn" hidden></p>
+      <div class="o-pin" id="p-pin-box">
+        <label>PIN admin<input id="p-pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN"></label>
+        <button type="button" class="btn btn-ink" id="p-unlock">Buka produk</button>
       </div>
-      <div class="stok-list" id="stok-list"></div>
+      <div class="card stack migrate" id="p-migrate" hidden>
+        <h3>Salin produk dari website</h3>
+        <p class="hint">Tab Produk di Google Sheet masih kosong. Salin <b id="p-migrate-n">0</b> produk yang tampil di website sekarang, termasuk fotonya ke Google Drive. Cukup sekali.</p>
+        <button type="button" class="btn btn-ink" id="p-migrate-go">Salin produk sekarang</button>
+        <p class="msg" id="p-migrate-msg" role="status"></p>
+      </div>
+      <div class="o-filters">
+        <input id="p-q" type="search" placeholder="Cari produk" aria-label="Cari produk">
+        <select id="p-group" aria-label="Filter kelompok"><option value="">Manis &amp; Asin</option><option value="manis">Manis</option><option value="asin">Asin</option></select>
+        <select id="p-vis" aria-label="Filter tampil"><option value="tampil">Tampil</option><option value="arsip">Arsip</option><option value="">Semua</option></select>
+        <select id="p-src" aria-label="Filter sumber"><option value="">Semua sumber</option><option value="sendiri">Buatan sendiri</option><option value="vendor">Vendor</option></select>
+      </div>
+      <p class="msg" id="p-msg" role="status"></p>
     </div>
-    <div class="card stack stok-save">
-      <label>PIN admin<input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN"></label>
-      <label class="remember"><input type="checkbox" id="pin-remember"> Ingat PIN di HP ini</label>
-      <button type="button" class="btn btn-ink" id="stok-save">Simpan perubahan</button>
-      <p class="msg" id="stok-msg" role="status"></p>
-    </div>
+    <div class="plist" id="p-list"></div>
+  </div>
+</section>
+
+<section id="tab-produk-edit" data-panel="produk-edit" role="tabpanel" aria-labelledby="t-produk" hidden>
+  <div class="dbar">
+    <button type="button" class="btn btn-sm" id="pe-back">← Kembali</button>
+    <div class="dtitle"><h2 id="pe-title">Produk baru</h2><span id="pe-sub"></span></div>
+    <button type="button" class="btn btn-ink" id="pe-save">Simpan</button>
+  </div>
+  <div class="layout pe-layout">
+    <section class="panel" aria-label="Form produk">
+      <div class="card stack">
+        <h2>Foto</h2>
+        <div class="pe-photo">
+          <div class="pe-canvas-wrap"><img id="pe-existing" alt="" hidden><canvas id="pe-canvas" width="800" height="1000" aria-label="Pratinjau foto produk" hidden></canvas><p class="pe-empty" id="pe-empty">Belum ada foto</p></div>
+          <div class="stack">
+            <label class="btn btn-sm pe-file">Pilih foto<input id="pe-file" type="file" accept="image/*"></label>
+            <div id="pe-adjust" class="stack" hidden>
+              <label>Zoom<input id="pe-zoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+              <label>Geser kiri–kanan<input id="pe-x" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+              <label>Geser atas–bawah<input id="pe-y" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+            </div>
+            <p class="hint">Foto otomatis dipotong 4:5 dan dikompres sebelum diupload.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card stack">
+        <h2>Info produk</h2>
+        <label>Nama produk<input id="pe-name" type="text" maxlength="120"></label>
+        <label>ID produk<input id="pe-id" type="text" maxlength="60" pattern="[a-z0-9-]+"><small class="hint">Huruf kecil dan tanda -. Tidak bisa diganti setelah disimpan.</small></label>
+        <div class="row">
+          <div><p class="lbl">Kelompok</p><div class="seg"><label><input type="radio" name="pe-group" value="manis" checked>Manis</label><label><input type="radio" name="pe-group" value="asin">Asin</label></div></div>
+          <label>Format<select id="pe-format"><option value="cup">Cup</option><option value="box">Box</option><option value="medium">Medium</option><option value="large">Large</option><option value="lainnya">Lainnya</option></select></label>
+        </div>
+        <label>Badge (label kecil di foto, opsional)<input id="pe-badge" type="text" maxlength="30" placeholder="Contoh: Cup Series, Large 22×22"></label>
+        <label>Deskripsi<textarea id="pe-desc" rows="3" maxlength="500"></textarea></label>
+      </div>
+      <div class="card stack">
+        <h2>Harga</h2>
+        <div class="row">
+          <label>Harga normal (Rp)<input id="pe-price" type="number" min="0" step="500" inputmode="numeric"></label>
+          <label>Harga promo (Rp, opsional)<input id="pe-promo" type="number" min="0" step="500" inputmode="numeric" placeholder="Kosongkan kalau tidak promo"></label>
+        </div>
+        <div>
+          <p class="lbl">Varian (opsional)</p>
+          <div id="pe-variants" class="stack"></div>
+          <button type="button" class="btn btn-sm" id="pe-add-var">+ Tambah varian</button>
+          <p class="hint">Kalau ada varian, harga yang dipakai harga tiap varian.</p>
+        </div>
+      </div>
+      <div class="card stack">
+        <h2>Tampil &amp; stok</h2>
+        <div><p class="lbl">Status stok</p><div class="seg"><label><input type="radio" name="pe-status" value="ready">Ready</label><label><input type="radio" name="pe-status" value="po" checked>PO</label><label><input type="radio" name="pe-status" value="habis">Habis</label></div></div>
+        <div class="row">
+          <label class="remember"><input type="checkbox" id="pe-visible" checked> Tampil di website</label>
+          <label>Urutan<input id="pe-order" type="number" min="0" step="1" inputmode="numeric"></label>
+        </div>
+      </div>
+      <div class="card stack internal">
+        <h2>Internal</h2>
+        <p class="hint">Hanya terlihat di admin. Tidak pernah dikirim ke website pembeli.</p>
+        <div><p class="lbl">Sumber</p><div class="seg"><label><input type="radio" name="pe-src" value="sendiri" checked>Buatan sendiri</label><label><input type="radio" name="pe-src" value="vendor">Vendor</label></div></div>
+        <label id="pe-vendor-wrap" hidden>Nama vendor<input id="pe-vendor" type="text" maxlength="80"></label>
+        <label>Harga modal per item (Rp)<input id="pe-cost" type="number" min="0" step="500" inputmode="numeric"></label>
+        <p class="margin" id="pe-margin"></p>
+      </div>
+      <div class="card stack danger" id="pe-danger" hidden>
+        <h2>Hapus produk</h2>
+        <p class="hint">Untuk produk musiman, cukup hilangkan centang "Tampil di website". Hapus permanen tidak bisa dibatalkan.</p>
+        <button type="button" class="btn btn-sm" id="pe-delete">Hapus permanen</button>
+      </div>
+    </section>
+    <section class="preview" aria-label="Pratinjau kartu produk">
+      <p class="lbl">Pratinjau di website</p>
+      <article class="pcard" id="pe-preview"></article>
+      <p class="msg" id="pe-msg" role="status"></p>
+    </section>
   </div>
 </section>
 
@@ -669,6 +791,7 @@ details.card[open] summary{margin-bottom:12px}
     load: o => { st = { ...blank(), ...o }; persist(); dirty = false; fillForm(); render(); $("#parse-msg").textContent = ""; $("#out-msg").textContent = ""; },
     get: () => ({ ...st, calc: calc() }),
     set: o => { st = { ...st, ...o }; persist(); fillForm(); render(); },
+    refresh: () => { renderItems(); render(); },
     isDirty: () => dirty,
     clean: () => { dirty = false; },
     summary: () => copyText()
@@ -689,80 +812,306 @@ details.card[open] summary{margin-bottom:12px}
   /* ---------- Tabs ---------- */
   function show(tab) {
     if (tab === "invoice") tab = "detail";               // alamat lama #invoice
-    if (!["pesanan", "detail", "stok", "status"].includes(tab)) tab = "pesanan";
-    $$(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.tab === (tab === "detail" ? "pesanan" : tab)));
+    if (tab === "stok") tab = "produk";                  // alamat lama #stok
+    if (!["pesanan", "detail", "produk", "produk-edit", "status"].includes(tab)) tab = "pesanan";
+    const tabOf = { detail: "pesanan", "produk-edit": "produk" };
+    $$(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.tab === (tabOf[tab] || tab)));
     $$("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== tab);
     if (tab === "detail") updateDetailHead();
-    if (tab === "stok" && !loaded) loadStock();
+    if (tab === "produk" && !pLoaded && getPin()) loadProducts();
     if ((tab === "pesanan" || tab === "detail") && !oLoaded && getPin()) loadOrders();
     if (tab === "status") runChecks();
   }
   $$(".tab").forEach(t => t.addEventListener("click", () => { history.replaceState(null, "", "#" + t.dataset.tab); show(t.dataset.tab); }));
   window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 
-  /* ---------- Stok ---------- */
-  let server = {}, draft = {}, loaded = false, updated = "";
-  const base = p => STATUSES.includes(p.status) ? p.status : (S.defaultStatus || "po");
-  const cur = p => draft[p.id] || server[p.id] || base(p);
-  const msg = (t, warn) => { const m = $("#stok-msg"); m.className = "msg" + (warn ? " warn" : ""); m.textContent = t; };
-  try { if (localStorage.getItem("madre-pin")) { $("#pin").value = localStorage.getItem("madre-pin"); $("#pin-remember").checked = true; } } catch (e) {}
+  /* ---------- Produk ---------- */
+  const REPO = (window.PRODUCTS || []).map(p => ({ ...p }));   // cadangan dari data/products.js (untuk migrasi)
+  const fmtFromBadge = b => /large/i.test(b || "") ? "large" : /medium/i.test(b || "") ? "medium" : /cup/i.test(b || "") ? "cup" : "box";
+  const normProduct = p => {
+    const group = p.group || (p.category === "asin" ? "asin" : "manis");
+    const format = p.format || (p.category === "cup" ? "cup" : fmtFromBadge(p.badge));
+    return { ...p, group, format, category: format === "cup" && group !== "asin" ? "cup" : group === "asin" ? "asin" : "box", promo: Number(p.promo) || 0,
+      variants: Array.isArray(p.variants) && p.variants.length ? p.variants : undefined };
+  };
+  // dipakai juga oleh form invoice (daftar produk di item pesanan)
+  const setCatalog = list => { window.PRODUCTS.splice(0, window.PRODUCTS.length, ...list.map(normProduct)); if (window.MadreInvoice) window.MadreInvoice.refresh(); };
+  const FMT = { cup: "Cup", box: "Box", medium: "Medium", large: "Large", lainnya: "Lainnya" };
+  const rpp = n => "Rp" + Math.round(Number(n) || 0).toLocaleString("id-ID");
+  const effPrice = p => { const v = (p.variants || [])[0]; return v ? (Number(v.promo) || v.price) : (Number(p.promo) || p.price); };
+  const normPrice = p => { const v = (p.variants || [])[0]; return v ? v.price : p.price; };
+  let products = [], pLoaded = false, editing = null, photo = null, photoDirty = false;
+  const pmsg = (t, w) => { const m = $("#p-msg"); m.className = "msg" + (w ? " warn" : ""); m.textContent = t; };
+  try { const sp = localStorage.getItem("madre-pin"); if (sp) $("#p-pin").value = sp; } catch (e) {}
 
-  function renderStock() {
-    $("#stok-list").innerHTML = P.map(p => {
-      const st = cur(p), changed = draft[p.id] && draft[p.id] !== (server[p.id] || base(p));
-      return `<div class="srow${changed ? " changed" : ""}">
-        <img src="${esc(p.image)}" alt="">
-        <div><h3>${esc(p.name)}</h3><small>${esc(p.badge || "")}</small></div>
-        <div class="seg3" role="radiogroup" aria-label="Status ${esc(p.name)}">${STATUSES.map(s =>
-          `<label><input type="radio" name="st-${esc(p.id)}" value="${s}" data-id="${esc(p.id)}"${s === st ? " checked" : ""}><span class="${s}">${LABEL[s]}</span></label>`).join("")}</div>
-      </div>`;
-    }).join("");
-    const n = Object.keys(draft).filter(id => draft[id] !== (server[id] || base(P.find(p => p.id === id)))).length;
-    $("#stok-save").textContent = n ? `Simpan ${n} perubahan` : "Simpan perubahan";
+  // katalog publik untuk form invoice (tanpa PIN)
+  if (API) fetch(API, { cache: "no-store" }).then(r => r.json()).then(d => { if (d && d.ok && Array.isArray(d.products) && d.products.length && !pLoaded) setCatalog(d.products); }).catch(() => {});
+
+  async function loadProducts() {
+    const warn = $("#p-warn");
+    if (!API) { warn.hidden = false; warn.textContent = "Belum tersambung ke Google Sheet (stockApi kosong)."; return; }
+    if (!getPin()) { pmsg("Masukkan PIN untuk membuka produk.", true); $("#p-pin").focus(); return; }
+    pmsg("Memuat produk…");
+    try {
+      const d = await call({ action: "products" });
+      if (!d.ok) { pmsg(d.error || "Gagal memuat.", true); return; }
+      if (!Array.isArray(d.products)) {
+        warn.hidden = false;
+        warn.innerHTML = "Apps Script masih memakai <b>Code.gs versi lama</b>. Tempel ulang Code.gs terbaru → Save → Deploy → Manage deployments → pensil → Version: <b>New version</b> → Deploy (izinkan akses Google Drive).";
+        pmsg(""); return;
+      }
+      warn.hidden = true;
+      products = d.products.map(normProduct);
+      pLoaded = true;
+      $("#p-pin-box").hidden = true;
+      $("#p-migrate").hidden = products.length > 0;
+      $("#p-migrate-n").textContent = REPO.length;
+      if (products.length) setCatalog(products.filter(p => p.visible !== false).concat(products.filter(p => p.visible === false)));
+      renderProducts(); pmsg("");
+    } catch (e) { pmsg("Gagal memuat. Cek koneksi, lalu Muat ulang.", true); }
   }
-  $("#stok-list").addEventListener("change", e => {
-    const r = e.target.closest("input[data-id]"); if (!r) return;
-    draft[r.dataset.id] = r.value; renderStock(); msg("");
+  function renderProducts() {
+    const q = $("#p-q").value.trim().toLowerCase(), g = $("#p-group").value, vis = $("#p-vis").value, src = $("#p-src").value;
+    const list = products.filter(p =>
+      (!g || p.group === g) && (!src || p.source === src) &&
+      (!vis || (vis === "tampil" ? p.visible !== false : p.visible === false)) &&
+      (!q || [p.name, p.id, p.vendor, p.badge].join(" ").toLowerCase().includes(q)));
+    $("#p-list").innerHTML = list.map(p => {
+      const eff = effPrice(p), nor = normPrice(p), margin = p.cost ? eff - p.cost : null;
+      return `<article class="prow${p.visible === false ? " arsip" : ""}" data-pid="${esc(p.id)}" tabindex="0" aria-label="Edit ${esc(p.name)}">
+        <img src="${esc(p.image || "")}" alt="" loading="lazy">
+        <div>
+          <h3>${esc(p.name)} <span class="tag ${p.source === "vendor" ? "vendor" : "sendiri"}">${p.source === "vendor" ? "Vendor" + (p.vendor ? ": " + esc(p.vendor) : "") : "Sendiri"}</span></h3>
+          <div class="meta">${p.group === "asin" ? "Asin" : "Manis"} · ${FMT[p.format] || "-"}${p.badge ? " · " + esc(p.badge) : ""}${(p.variants || []).length ? " · " + p.variants.length + " varian" : ""}${p.visible === false ? " · <b>arsip</b>" : ""}</div>
+          <div class="pr">${eff < nor ? `<s>${rpp(nor)}</s>` : ""}${rpp(eff)}${margin !== null ? ` <span class="meta">· modal ${rpp(p.cost)} · untung ${rpp(margin)}</span>` : ""}</div>
+        </div>
+        <div class="prow-side">
+          <div class="seg3" role="radiogroup" aria-label="Stok ${esc(p.name)}">${["ready", "po", "habis"].map(s =>
+            `<label><input type="radio" name="ps-${esc(p.id)}" value="${s}" data-psid="${esc(p.id)}"${s === p.status ? " checked" : ""}><span class="${s}">${LABEL[s]}</span></label>`).join("")}</div>
+        </div>
+      </article>`;
+    }).join("") || (pLoaded ? `<p class="hint">Belum ada produk yang cocok.</p>` : "");
+  }
+  ["#p-q", "#p-group", "#p-vis", "#p-src"].forEach(q => $(q).addEventListener("input", renderProducts));
+  $("#p-unlock").addEventListener("click", loadProducts);
+  $("#p-pin").addEventListener("keydown", e => { if (e.key === "Enter") loadProducts(); });
+  $("#p-reload").addEventListener("click", () => { pLoaded = false; loadProducts(); });
+
+  // ubah stok langsung dari daftar
+  $("#p-list").addEventListener("change", async e => {
+    const r = e.target.closest("input[data-psid]"); if (!r) return;
+    const p = products.find(x => x.id === r.dataset.psid); if (!p) return;
+    const prevStatus = p.status; p.status = r.value;
+    pmsg("Menyimpan stok…");
+    try {
+      const d = await call({ updates: [{ id: p.id, name: p.name, status: r.value }] });
+      if (!d.ok) { p.status = prevStatus; renderProducts(); pmsg(d.error || "Gagal menyimpan.", true); return; }
+      pmsg(`${p.name}: ${LABEL[r.value]}`);
+    } catch (err) { p.status = prevStatus; renderProducts(); pmsg("Gagal menyimpan. Cek koneksi.", true); }
   });
-  $$("[data-bulk]").forEach(b => b.addEventListener("click", () => { P.forEach(p => draft[p.id] = b.dataset.bulk); renderStock(); msg(""); }));
+  $("#p-list").addEventListener("click", e => {
+    if (e.target.closest(".seg3")) return;
+    const row = e.target.closest("[data-pid]"); if (row) openEditor(row.dataset.pid);
+  });
+  $("#p-list").addEventListener("keydown", e => { const row = e.target.closest("[data-pid]"); if (e.key === "Enter" && row && e.target === row) openEditor(row.dataset.pid); });
+  $("#p-new").addEventListener("click", () => openEditor(null));
 
-  async function loadStock() {
-    const warn = $("#stok-warn");
-    if (!API) {
-      warn.hidden = false;
-      warn.innerHTML = "Stok online belum tersambung. Isi <b>stockApi</b> di data/products.js dengan URL Google Apps Script. Sementara ini website memakai status default.";
-      loaded = true; renderStock(); return;
-    }
-    warn.hidden = true; msg("Memuat stok…");
-    try {
-      const r = await fetch(API, { cache: "no-store" }); const d = await r.json();
-      if (!d.ok) throw new Error(d.error || "gagal");
-      server = d.stock || {}; updated = d.updated || ""; draft = {}; loaded = true;
-      renderStock();
-      msg(updated ? `Terakhir diubah: ${updated} WIB` : "Stok dimuat.");
-    } catch (e) { loaded = true; renderStock(); msg("Gagal memuat stok. Cek koneksi, lalu tekan Muat ulang.", true); }
+  /* --- editor --- */
+  const slug = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/&/g, " dan ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  const radio = (name, v) => { const r = $(`input[name="${name}"][value="${v}"]`); if (r) r.checked = true; };
+  const radioVal = name => ($(`input[name="${name}"]:checked`) || {}).value;
+  let peDirty = false;
+  function varRow(v = {}) {
+    return `<div class="var-row"><label>Nama varian<input data-v="label" type="text" maxlength="40" value="${esc(v.label || "")}"></label>
+      <label>Harga<input data-v="price" type="number" min="0" step="500" inputmode="numeric" value="${esc(v.price || "")}"></label>
+      <label>Promo<input data-v="promo" type="number" min="0" step="500" inputmode="numeric" value="${esc(v.promo || "")}"></label>
+      <button type="button" class="x" data-vdel aria-label="Hapus varian">×</button></div>`;
   }
-  $("#stok-reload").addEventListener("click", () => { loaded = false; loadStock(); });
+  function openEditor(id) {
+    const p = id ? products.find(x => x.id === id) : null;
+    editing = p ? { ...p } : null;
+    photo = null; photoDirty = false; peDirty = false;
+    $("#pe-title").textContent = p ? p.name : "Produk baru";
+    $("#pe-sub").textContent = p ? `${p.id}${p.updated ? " · diubah " + p.updated : ""}` : "Belum tersimpan";
+    $("#pe-name").value = p ? p.name : "";
+    $("#pe-id").value = p ? p.id : ""; $("#pe-id").readOnly = !!p;
+    radio("pe-group", p ? p.group : "manis");
+    $("#pe-format").value = p ? p.format : "cup";
+    $("#pe-badge").value = p ? p.badge || "" : "";
+    $("#pe-desc").value = p ? p.desc || "" : "";
+    $("#pe-price").value = p ? p.price || "" : "";
+    $("#pe-promo").value = p && p.promo ? p.promo : "";
+    $("#pe-variants").innerHTML = (p && p.variants || []).map(varRow).join("");
+    radio("pe-status", p ? p.status : "po");
+    $("#pe-visible").checked = p ? p.visible !== false : true;
+    $("#pe-order").value = p ? p.order || "" : products.length + 1;
+    radio("pe-src", p ? p.source : "sendiri");
+    $("#pe-vendor").value = p ? p.vendor || "" : "";
+    $("#pe-cost").value = p && p.cost ? p.cost : "";
+    $("#pe-danger").hidden = !p;
+    $("#pe-delete").textContent = "Hapus permanen"; $("#pe-delete").dataset.confirm = "";
+    $("#pe-msg").textContent = "";
+    $("#pe-adjust").hidden = true; $("#pe-zoom").value = 1; $("#pe-x").value = 0.5; $("#pe-y").value = 0.5;
+    drawExisting(p ? p.image : "");
+    syncEditor();
+    history.replaceState(null, "", "#produk-edit"); show("produk-edit"); window.scrollTo(0, 0);
+  }
+  // foto lama ditampilkan lewat <img> (bukan canvas) supaya canvas tetap bisa diekspor saat ganti foto
+  function drawExisting(url) {
+    const im = $("#pe-existing");
+    $("#pe-canvas").hidden = true;
+    $("#pe-empty").textContent = "Belum ada foto";
+    $("#pe-empty").hidden = !!url;
+    im.hidden = !url;
+    im.onerror = () => { im.hidden = true; $("#pe-empty").hidden = false; $("#pe-empty").textContent = "Foto tidak bisa ditampilkan"; };
+    if (url) im.src = url; else im.removeAttribute("src");
+  }
+  function drawPhoto() {
+    if (!photo) return;
+    const cv = $("#pe-canvas"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const z = Number($("#pe-zoom").value), ox = Number($("#pe-x").value), oy = Number($("#pe-y").value);
+    const base = Math.max(W / photo.width, H / photo.height) * z;
+    const dw = photo.width * base, dh = photo.height * base;
+    g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+    g.drawImage(photo, (W - dw) * ox, (H - dh) * oy, dw, dh);
+    cv.hidden = false; $("#pe-existing").hidden = true;
+    $("#pe-empty").hidden = true;
+  }
+  $("#pe-file").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (!/^image\//.test(f.type)) { $("#pe-msg").textContent = "File harus berupa gambar."; return; }
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onload = () => { photo = img; photoDirty = true; peDirty = true; $("#pe-adjust").hidden = false; drawPhoto(); syncEditor(); };
+    img.onerror = () => { $("#pe-msg").textContent = "Foto tidak bisa dibuka. Coba format JPG atau PNG."; };
+    img.src = url;
+  });
+  ["#pe-zoom", "#pe-x", "#pe-y"].forEach(q => $(q).addEventListener("input", () => { drawPhoto(); syncEditor(); }));
+  $("#pe-add-var").addEventListener("click", () => { $("#pe-variants").insertAdjacentHTML("beforeend", varRow()); peDirty = true; syncEditor(); });
+  $("#pe-variants").addEventListener("click", e => { const b = e.target.closest("[data-vdel]"); if (b) { b.closest(".var-row").remove(); peDirty = true; syncEditor(); } });
+  function readEditor() {
+    const variants = $$("#pe-variants .var-row").map(r => ({
+      label: r.querySelector('[data-v="label"]').value.trim(),
+      price: Number(r.querySelector('[data-v="price"]').value) || 0,
+      promo: Number(r.querySelector('[data-v="promo"]').value) || 0
+    })).filter(v => v.label && v.price);
+    return {
+      id: ($("#pe-id").value || "").trim(), name: $("#pe-name").value.trim(), group: radioVal("pe-group") || "manis",
+      format: $("#pe-format").value, badge: $("#pe-badge").value.trim(), desc: $("#pe-desc").value.trim(),
+      price: Number($("#pe-price").value) || (variants[0] ? variants[0].price : 0), promo: Number($("#pe-promo").value) || 0,
+      variants, status: radioVal("pe-status") || "po", visible: $("#pe-visible").checked, order: Number($("#pe-order").value) || 0,
+      source: radioVal("pe-src") || "sendiri", vendor: $("#pe-vendor").value.trim(), cost: Number($("#pe-cost").value) || 0,
+      image: editing ? editing.image : "", imageId: editing ? editing.imageId : ""
+    };
+  }
+  function syncEditor() {
+    if (!$("#pe-id").readOnly) $("#pe-id").value = slug($("#pe-name").value);
+    const p = readEditor();
+    $("#pe-vendor-wrap").hidden = p.source !== "vendor";
+    const eff = effPrice(p), nor = normPrice(p);
+    $("#pe-margin").textContent = p.cost && eff ? `Untung per item: ${rpp(eff - p.cost)} (${Math.round((eff - p.cost) / eff * 100)}% dari harga jual)` : "";
+    const imgSrc = photoDirty ? $("#pe-canvas").toDataURL("image/jpeg", 0.6) : p.image;
+    $("#pe-preview").innerHTML = `<div class="ph">${imgSrc ? `<img src="${esc(imgSrc)}" alt="">` : ""}${p.badge ? `<span class="pbadge">${esc(p.badge)}</span>` : ""}<span class="pstock ${p.status}">${p.status === "ready" ? "Ready stock" : p.status === "habis" ? "Habis" : "PO " + esc(S.poDay)}</span></div>
+      <div class="bd"><h3>${esc(p.name || "Nama produk")}</h3><p>${esc(p.desc || "Deskripsi produk")}</p>
+      ${p.variants.length ? `<p>${p.variants.map(v => esc(v.label) + " " + rpp(v.promo || v.price)).join(" · ")}</p>` : ""}
+      <span class="price">${eff < nor ? `<s>${rpp(nor)}</s>` : ""}${rpp(eff)}</span></div>`;
+  }
+  $("#tab-produk-edit").addEventListener("input", e => { if (e.target.id !== "pe-file") { peDirty = true; syncEditor(); } });
 
-  $("#stok-save").addEventListener("click", async () => {
-    if (!API) { msg("Stok online belum tersambung (stockApi kosong).", true); return; }
-    const pin = $("#pin").value.trim();
-    if (!pin) { msg("Isi PIN admin dulu.", true); $("#pin").focus(); return; }
-    const updates = P.filter(p => draft[p.id] && draft[p.id] !== (server[p.id] || base(p)))
-      .map(p => ({ id: p.id, name: p.name, status: draft[p.id] }));
-    // produk yang belum pernah tercatat di sheet ikut dikirim supaya sheet lengkap
-    P.filter(p => !server[p.id] && !updates.find(u => u.id === p.id)).forEach(p => updates.push({ id: p.id, name: p.name, status: cur(p) }));
-    if (!updates.length) { msg("Tidak ada perubahan."); return; }
-    msg("Menyimpan…");
+  $("#pe-back").addEventListener("click", () => {
+    const b = $("#pe-back");
+    if (peDirty && b.dataset.confirm !== "1") {
+      b.dataset.confirm = "1"; b.textContent = "Buang perubahan?";
+      setTimeout(() => { b.dataset.confirm = ""; b.textContent = "← Kembali"; }, 4000); return;
+    }
+    b.dataset.confirm = ""; b.textContent = "← Kembali"; peDirty = false;
+    history.replaceState(null, "", "#produk"); show("produk");
+  });
+
+  const canvasToJpeg = () => $("#pe-canvas").toDataURL("image/jpeg", 0.82);
+  async function uploadPhoto(name, dataUrl) {
+    const d = await call({ action: "uploadImage", name, dataUrl });
+    if (!d.ok) throw new Error(d.error || "Upload foto gagal");
+    return d;
+  }
+  $("#pe-save").addEventListener("click", async () => {
+    const m = $("#pe-msg"), say = (t, w) => { m.className = "msg" + (w ? " warn" : ""); m.textContent = t; };
+    const p = readEditor();
+    if (!p.name) { say("Nama produk wajib diisi.", true); return; }
+    if (!/^[a-z0-9][a-z0-9-]{1,59}$/.test(p.id)) { say("ID produk tidak valid.", true); return; }
+    if (!editing && products.some(x => x.id === p.id)) { say(`ID ${p.id} sudah dipakai produk lain. Ganti nama atau ID-nya.`, true); return; }
+    if (!p.price && !p.variants.length) { say("Isi harga atau minimal satu varian.", true); return; }
+    if (p.promo && p.promo >= p.price) { say("Harga promo harus lebih murah dari harga normal.", true); return; }
+    if (!photoDirty && !p.image) { say("Pilih foto produk dulu.", true); return; }
+    $("#pe-save").disabled = true;
     try {
-      const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ pin, updates }) });
-      const d = await r.json();
-      if (!d.ok) { msg(d.error || "Gagal menyimpan.", true); return; }
-      try { $("#pin-remember").checked ? localStorage.setItem("madre-pin", pin) : localStorage.removeItem("madre-pin"); } catch (e) {}
-      server = d.stock || server; updated = d.updated || updated; draft = {};
-      renderStock();
-      msg(`Tersimpan. Website pembeli sudah memakai status baru.${updated ? " (" + updated + " WIB)" : ""}`);
-    } catch (e) { msg("Gagal menyimpan. Cek koneksi lalu coba lagi.", true); }
+      if (photoDirty) {
+        say("Mengupload foto…");
+        const up = await uploadPhoto(p.id, canvasToJpeg());
+        p.image = up.url; p.imageId = up.id;
+      }
+      say("Menyimpan produk…");
+      const d = await call({ action: "saveProduct", product: p });
+      if (!d.ok) { say(d.error || "Gagal menyimpan.", true); return; }
+      peDirty = false; photoDirty = false;
+      await loadProducts();
+      editing = products.find(x => x.id === p.id) || null;
+      $("#pe-id").readOnly = true; $("#pe-danger").hidden = !editing;
+      $("#pe-title").textContent = p.name; $("#pe-sub").textContent = p.id + " · tersimpan";
+      say("Tersimpan. Website pembeli memakai data baru saat dibuka ulang.");
+    } catch (e) { say(e.message && !/fetch/i.test(e.message) ? e.message : "Gagal menyimpan. Cek koneksi, lalu coba lagi.", true); }
+    finally { $("#pe-save").disabled = false; }
+  });
+  $("#pe-delete").addEventListener("click", async () => {
+    const b = $("#pe-delete");
+    if (!editing) return;
+    if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "Yakin? Klik lagi untuk hapus"; setTimeout(() => { b.dataset.confirm = ""; b.textContent = "Hapus permanen"; }, 4000); return; }
+    try {
+      const d = await call({ action: "deleteProduct", id: editing.id });
+      if (!d.ok) { $("#pe-msg").textContent = d.error || "Gagal menghapus."; return; }
+      peDirty = false; await loadProducts(); history.replaceState(null, "", "#produk"); show("produk"); pmsg(`${editing.name} dihapus.`);
+    } catch (e) { $("#pe-msg").textContent = "Gagal menghapus. Cek koneksi."; }
+  });
+
+  /* --- migrasi dari data/products.js --- */
+  function repoToJpeg(src) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => {
+        const cv = document.createElement("canvas"); cv.width = 800; cv.height = 1000;
+        const g = cv.getContext("2d"), s = Math.max(800 / img.width, 1000 / img.height);
+        g.fillStyle = "#fff"; g.fillRect(0, 0, 800, 1000);
+        g.drawImage(img, (800 - img.width * s) / 2, (1000 - img.height * s) / 2, img.width * s, img.height * s);
+        res(cv.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = () => rej(new Error("foto tidak terbaca"));
+      img.src = src;
+    });
+  }
+  $("#p-migrate-go").addEventListener("click", async () => {
+    const b = $("#p-migrate-go"), m = $("#p-migrate-msg");
+    b.disabled = true;
+    let stock = {};
+    try { const d = await (await fetch(API, { cache: "no-store" })).json(); stock = d.stock || {}; } catch (e) {}
+    let ok = 0, fail = [];
+    for (let i = 0; i < REPO.length; i++) {
+      const r = normProduct(REPO[i]);
+      m.textContent = `Menyalin ${i + 1}/${REPO.length}: ${r.name}…`;
+      let image = r.image, imageId = "";
+      try { const up = await uploadPhoto(r.id, await repoToJpeg(r.image)); image = up.url; imageId = up.id; }
+      catch (e) { fail.push(r.name + " (foto tetap dari website)"); }
+      try {
+        const d = await call({ action: "saveProduct", product: {
+          id: r.id, name: r.name, desc: r.desc || "", group: r.group, format: r.format, badge: r.badge || "",
+          price: r.price, promo: 0, variants: (r.variants || []).map(v => ({ label: v.label, price: v.price })),
+          image, imageId, status: stock[r.id] || r.status || S.defaultStatus || "po", visible: true, order: i + 1,
+          source: "sendiri", vendor: "", cost: 0
+        } });
+        if (d.ok) ok++; else fail.push(r.name + ": " + (d.error || "gagal"));
+      } catch (e) { fail.push(r.name + ": koneksi"); }
+    }
+    m.textContent = `Selesai: ${ok} dari ${REPO.length} produk tersalin.` + (fail.length ? " Catatan: " + fail.join("; ") : "");
+    b.disabled = false;
+    pLoaded = false; await loadProducts();
   });
 
   /* ---------- Status sistem ---------- */
@@ -775,12 +1124,15 @@ details.card[open] summary{margin-bottom:12px}
     const pay = S.payment || {};
     const bankOK = !!pay.accountNumber && !/ISI/i.test(pay.accountNumber);
     items.push({ s: bankOK ? "ok" : "bad", t: "Rekening bank", d: bankOK ? `${pay.bank} a.n. ${pay.accountName}` : "Belum diisi di data/products.js" });
-    items.push({ s: "ok", t: "Produk", d: `${P.length} produk di katalog` });
+    const prodItem = { s: "wait", t: "Produk", d: `${REPO.length} produk di file cadangan (data/products.js)` };
+    items.push(prodItem);
     items.push({ s: S.gaId ? "ok" : "wait", t: "Google Analytics", d: S.gaId ? S.gaId : "Opsional, belum diisi" });
     const stockItem = { s: "wait", t: "Stok online", d: API ? "Mengecek…" : "Belum tersambung (stockApi kosong)" };
     items.push(stockItem); put();
     if (API) {
-      try { const d = await (await fetch(API, { cache: "no-store" })).json(); stockItem.s = d.ok ? "ok" : "bad"; stockItem.d = d.ok ? `Tersambung · ${Object.keys(d.stock || {}).length} produk tercatat${d.updated ? " · diubah " + d.updated : ""}` : (d.error || "Error"); }
+      try { const d = await (await fetch(API, { cache: "no-store" })).json(); stockItem.s = d.ok ? "ok" : "bad"; stockItem.d = d.ok ? `Tersambung${d.version ? " · Code.gs v" + d.version : " · Code.gs versi lama"}` : (d.error || "Error");
+        if (Array.isArray(d.products) && d.products.length) { prodItem.s = "ok"; prodItem.d = `${d.products.length} produk tampil, dikelola dari tab Produk (Google Sheet)`; }
+        else if (d.ok) { prodItem.d += ". Tab Produk di Sheet masih kosong: buka tab Produk → Salin produk."; } }
       catch (e) { stockItem.s = "bad"; stockItem.d = "Tidak bisa dihubungi"; }
       put();
     }
@@ -795,7 +1147,7 @@ details.card[open] summary{margin-bottom:12px}
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
   let orders = [], oLoaded = false;
   function getPin() {
-    const v = ($("#o-pin").value || $("#pin").value || "").trim();
+    const v = ($("#o-pin").value || $("#p-pin").value || "").trim();
     if (v) return v;
     try { return localStorage.getItem("madre-pin") || ""; } catch (e) { return ""; }
   }

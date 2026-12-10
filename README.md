@@ -8,7 +8,7 @@ Website statis (HTML + CSS + JS biasa, tanpa build). Bisa dibuka langsung dengan
 |---|---|---|
 | Website pembeli | https://madre-kitchen.vercel.app | Pembeli |
 | Halaman admin: Pesanan | https://madre-kitchen.vercel.app/admin.html#pesanan | Admin (PIN) |
-| Halaman admin: Stok | https://madre-kitchen.vercel.app/admin.html#stok | Admin (PIN) |
+| Halaman admin: Produk | https://madre-kitchen.vercel.app/admin.html#produk | Admin (PIN) |
 | Halaman admin: Status sistem | https://madre-kitchen.vercel.app/admin.html#status | Admin |
 | Repo GitHub | https://github.com/bimbim-design/madre-kitchen | Developer |
 | Data produk, kontak, QRIS | [data/products.js](data/products.js) | Developer |
@@ -28,8 +28,8 @@ Ringkasan di mana setiap data disimpan, bentuk datanya, dan file yang perlu diub
 |---|---|---|---|
 | QRIS | `SITE.qris` di [data/products.js](data/products.js) | Edit file + commit | Invoice di detail pesanan (`admin.html`) |
 | Template chat WhatsApp | Kode di [app.js](app.js) (`message()`) + `SITE` di products.js | Edit file + commit | Keranjang di `index.html` |
-| List produk & foto | `PRODUCTS` di [data/products.js](data/products.js) + folder [images/products/](images/products) | Edit file / upload foto + commit | Katalog, keranjang, invoice, tab Stok |
-| Manajemen stok | Google Sheet tab **Stok** (via Apps Script) | Admin → tab **Stok** (PIN) atau edit Sheet langsung | Katalog (badge Ready/PO/Habis) |
+| List produk & foto | Google Sheet tab **Produk** + folder Google Drive "Madre Kitchen - Foto Produk" (cadangan: [data/products.js](data/products.js)) | Admin → tab **Produk** (PIN) | Katalog, keranjang, invoice |
+| Manajemen stok | Kolom `status` di tab **Produk** | Admin → tab **Produk** (pilih Ready/PO/Habis di daftar) | Katalog (badge Ready/PO/Habis) |
 | Riwayat pesanan | Google Sheet tab **Pesanan** (via Apps Script) | Otomatis dari keranjang + admin → tab **Pesanan** | Admin → tab Pesanan |
 | Template invoice | Kode di [admin.html](admin.html) + `SITE.payment`, `SITE.qris` | Edit file + commit | Admin → **Pesanan** → klik pesanan |
 
@@ -85,22 +85,29 @@ Link dibuat dengan format `https://wa.me/<SITE.whatsapp>?text=<pesan>`. Nomor di
 
 ### 3. List produk & foto
 
-- **Lokasi data:** array `window.PRODUCTS` di `data/products.js`. Foto di `images/products/` (WebP, 800×1000 px, rasio 4:5).
-- **Field per produk:**
+- **Lokasi:** Google Sheet "Madre Kitchen Stok", tab **Produk**. Foto disimpan di Google Drive, folder **"Madre Kitchen - Foto Produk"** (dibuat otomatis, bisa dilihat siapa pun yang punya link supaya tampil di website).
+- **Cara kelola:** admin → tab **Produk** (PIN) → klik produk untuk edit, atau **+ Produk baru**. Foto dipilih dari HP, otomatis dipotong 4:5 (bisa zoom/geser) dan dikompres sebelum diupload.
+- **Kolom tab Produk:**
 
-  | Field | Wajib | Isi |
+  | Kolom | Publik? | Isi |
   |---|---|---|
-  | `id` | Ya | Kode unik, huruf kecil dan tanda `-`. Dipakai stok, keranjang, dan pesanan. **Jangan diganti** setelah produk punya stok/pesanan. |
-  | `name` | Ya | Nama yang tampil. |
-  | `category` | Ya | `cup`, `box`, atau `asin` (menentukan tab filter). |
-  | `badge` | Tidak | Label kecil di pojok foto. |
-  | `price` | Ya | Angka tanpa titik, contoh `63000`. |
-  | `variants` | Tidak | Pilihan harga: `[{ label: "Normal", price: 130000 }, …]`. |
-  | `image` | Ya | Path foto, contoh `images/products/nama.webp`. |
-  | `desc` | Tidak | Deskripsi singkat. |
-  | `status` | Tidak | Status cadangan kalau stok online mati (`ready`/`po`/`habis`). |
+  | `id` | Ya | Kode unik (huruf kecil, angka, `-`). Tidak bisa diganti setelah disimpan. |
+  | `nama`, `deskripsi` | Ya | Teks yang tampil di katalog. |
+  | `kelompok` | Ya | `manis` / `asin` (tab filter di website). |
+  | `format` | Ya | `cup` / `box` / `medium` / `large` / `lainnya` (`cup` masuk tab Cup Series). |
+  | `badge` | Ya | Label kecil di pojok foto. |
+  | `harga`, `harga_promo` | Ya | Harga normal dan harga coret (kosong = tidak promo). |
+  | `varian_json` | Ya | Pilihan harga, contoh `[{"label":"Normal","price":130000,"promo":0}]`. |
+  | `foto`, `foto_id` | Ya | URL foto Drive (`https://lh3.googleusercontent.com/d/<id>=w1000`) dan ID file-nya. |
+  | `status` | Ya | `ready` / `po` / `habis`. |
+  | `tampil`, `urutan` | Ya | Tampil di website (TRUE/FALSE, untuk arsip produk musiman) dan urutan tampil. |
+  | `sumber`, `vendor`, `harga_modal` | **Tidak** | Buatan sendiri / vendor, nama vendor, harga modal. Dipakai menghitung untung di admin. |
+  | `diubah` | Tidak | Waktu terakhir diubah. |
 
-- **Produk saat ini:**
+- **Privasi data internal:** `GET stockApi` (dipanggil website pembeli) hanya mengirim kolom publik dan hanya produk yang `tampil`. Kolom sumber, vendor, dan harga modal hanya dikirim lewat `POST { pin, action: "products" }`.
+- **Cara website memuat produk:** tampil dulu dari data terakhir yang tersimpan di browser (atau `data/products.js` saat pertama kali), lalu diperbarui dari Google Sheet. Kalau Apps Script tidak bisa dihubungi, website tetap memakai data cadangan itu.
+- **Migrasi awal:** saat tab Produk di Sheet masih kosong, admin → Produk menampilkan tombol **Salin produk sekarang** untuk menyalin semua produk dari `data/products.js` beserta fotonya ke Drive. Setelah itu `data/products.js` hanya cadangan.
+- **Produk saat migrasi (dari `data/products.js`):**
 
 | Foto | id | Nama | Kategori | Badge | Harga |
 |---|---|---|---|---|---|
@@ -119,32 +126,24 @@ Link dibuat dengan format `https://wa.me/<SITE.whatsapp>?text=<pesan>`. Nomor di
 | <img src="images/products/macaroni-schotel-cup.webp" width="72" alt="Macaroni Schotel Cup"> | `macaroni-schotel-cup` | Macaroni Schotel Cup | Asin | Cup Series | Rp10.000 |
 | <img src="images/products/macaroni-schotel-large.webp" width="72" alt="Macaroni Schotel Chicken & Cheese"> | `macaroni-schotel-large` | Macaroni Schotel Chicken & Cheese | Asin | Large 22×22 | Rp160.000 |
 
-- **Tambah produk:** upload foto ke `images/products/`, salin satu blok produk di `products.js`, ganti isinya, commit. Produk baru otomatis muncul di tab Stok admin dengan status PO.
 
 ### 4. Manajemen stok
 
-- **Lokasi:** Google Sheet "Madre Kitchen Stok", tab **Stok**. Dibaca/ditulis lewat Apps Script ([apps-script/Code.gs](apps-script/Code.gs)) di URL `SITE.stockApi`.
-- **Kolom tab Stok:**
-
-  | Kolom | Isi |
-  |---|---|
-  | `id` | Sama dengan `id` produk di products.js |
-  | `nama` | Nama produk (informasi) |
-  | `status` | `ready`, `po`, atau `habis` |
-  | `diubah` | Waktu terakhir diubah (WIB) |
-
-- **Alur:**
-  1. Admin → tab **Stok** → pilih status → isi PIN → Simpan. Apps Script mengecek `ADMIN_PIN` (Script properties), lalu menulis ke Sheet.
-  2. Katalog memanggil `GET stockApi` saat dibuka → menampilkan badge **Ready** / **PO Rabu** / **Habis**. Produk habis jadi abu-abu, pindah ke bawah, tidak bisa dipesan.
-  3. Kalau API tidak bisa dihubungi, katalog memakai `status` produk atau `SITE.defaultStatus` (`po`).
+- **Lokasi:** kolom `status` di tab **Produk** (`ready` / `po` / `habis`). Tab lama **Stok** di Sheet tetap ikut diperbarui untuk kompatibilitas.
+- **Cara ubah:** admin → tab **Produk** → pilih **Ready / PO / Habis** langsung di daftar (tersimpan otomatis), atau lewat form edit produk.
+- **Di website:** badge **Ready** / **PO Rabu** / **Habis**. Produk habis jadi abu-abu, pindah ke bawah, dan tidak bisa dipesan.
 - **API:**
 
   | Request | PIN | Hasil |
   |---|---|---|
-  | `GET stockApi` | Tidak | `{ ok, stock: { id: status }, updated }` |
-  | `POST { pin, updates: [{ id, name, status }] }` | Ya | Simpan status, balikan stok terbaru |
+  | `GET stockApi` | Tidak | `{ ok, version, stock: { id: status }, products: [produk publik] }` |
+  | `POST { pin, updates: [{ id, name, status }] }` | Ya | Simpan status stok |
+  | `POST { pin, action: "products" }` | Ya | Semua produk termasuk data internal |
+  | `POST { pin, action: "saveProduct", product }` | Ya | Tambah/ubah produk |
+  | `POST { pin, action: "deleteProduct", id }` | Ya | Hapus produk |
+  | `POST { pin, action: "uploadImage", name, dataUrl }` | Ya | Simpan foto ke Drive, balikan URL |
 
-- **Keamanan:** salah PIN 5× → simpan dikunci 10 menit. PIN tidak pernah ada di kode website.
+- **Keamanan:** salah PIN 5× → dikunci 10 menit. PIN tidak pernah ada di kode website.
 
 ### 5. Template invoice
 
@@ -224,6 +223,8 @@ Masuk **Project → Settings → Domains**, klik **Edit** di domain `.vercel.app
 
 ## 3. Update konten
 
+> Sejak ada tab **Produk** di admin, tambah/ubah/hapus produk, harga, promo, foto, dan stok dilakukan dari `admin.html#produk`, tanpa commit. Bagian di bawah ini hanya untuk data cadangan di `data/products.js` dan pengaturan lain (nomor WA, hari PO, QRIS, rekening).
+
 Setiap commit ke branch `main` otomatis dideploy ulang oleh Vercel dalam ±1 menit.
 
 **Ganti harga / nama / deskripsi**
@@ -255,10 +256,10 @@ variants: [
 Satu halaman untuk istri, tiga tab:
 
 - **Pesanan** (PIN): daftar pesanan (otomatis dari website + pesanan manual), filter per PO, ringkasan uang masuk, rekap produksi. **Klik satu pesanan** untuk membuka detailnya: edit data & item, isi ongkir/diskon/DP, ubah status bayar dan tahap, lalu Simpan, Download PNG/PDF invoice, atau Kirim ke WA pembeli. Tombol **+ Pesanan manual** untuk pesanan dari chat biasa.
-- **Stok** (PIN): atur status tiap produk (Ready / PO / Habis).
-- **Status sistem**: cek QRIS, rekening, dan koneksi stok.
+- **Produk** (PIN): tambah/edit/arsip produk (foto, nama, deskripsi, kelompok, format, harga, harga promo, varian, status stok, sumber/vendor, harga modal). Status stok bisa diubah langsung dari daftar.
+- **Status sistem**: cek QRIS, rekening, koneksi Apps Script (versi Code.gs), dan sumber data produk.
 
-Alamat lama `/invoice.html` dan `admin.html#invoice` otomatis diarahkan ke tab Pesanan.
+Alamat lama `/invoice.html`, `admin.html#invoice`, dan `admin.html#stok` otomatis diarahkan ke tab yang baru.
 
 ## 5. Setup stok online (Google Sheets + Apps Script, gratis)
 
@@ -281,7 +282,7 @@ Lakukan sekali, pakai akun Google yang akan mengelola stok.
 
 Status juga bisa diubah langsung di sheet (kolom `status`: `ready`, `po`, atau `habis`).
 
-**Kalau `Code.gs` diubah nanti:** Deploy → **Manage deployments** → ikon pensil → Version: **New version** → Deploy. URL tetap sama.
+**Kalau `Code.gs` diubah nanti:** Deploy → **Manage deployments** → ikon pensil → Version: **New version** → Deploy. URL tetap sama. Kalau versi baru butuh izin tambahan (misalnya Google Drive untuk foto produk), Google akan meminta **Authorize access** lagi.
 
 **Keamanan:** PIN dicek di Apps Script, tidak tersimpan di kode website. Salah PIN 5 kali, penyimpanan dikunci 10 menit.
 

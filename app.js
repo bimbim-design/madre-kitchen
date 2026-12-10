@@ -24,6 +24,22 @@
   const STATUSES = ["ready", "po", "habis"];
   let STOCK = {};
   try { const c = JSON.parse(localStorage.getItem("madre-stock") || "null"); if (c && c.stock) STOCK = c.stock; } catch (e) {}
+  /* ---------- Produk ----------
+     Sumber utama: Google Sheet tab Produk (lewat SITE.stockApi). Data terakhir disimpan di
+     browser supaya katalog langsung tampil; data/products.js jadi cadangan kalau API mati. */
+  const fmtFromBadge = b => /large/i.test(b || "") ? "large" : /medium/i.test(b || "") ? "medium" : /cup/i.test(b || "") ? "cup" : "box";
+  const normProduct = p => {
+    const group = p.group || (p.category === "asin" ? "asin" : "manis");
+    const format = p.format || (p.category === "cup" ? "cup" : fmtFromBadge(p.badge));
+    return { ...p, group, format, category: format === "cup" && group !== "asin" ? "cup" : group === "asin" ? "asin" : "box", promo: Number(p.promo) || 0,
+      variants: Array.isArray(p.variants) && p.variants.length ? p.variants : undefined };
+  };
+  const setProducts = list => { P.splice(0, P.length, ...list.map(normProduct)); };
+  try {
+    const cp = JSON.parse(localStorage.getItem("madre-products") || "null");
+    if (cp && Array.isArray(cp.products) && cp.products.length) setProducts(cp.products); else setProducts(P.slice());
+  } catch (e) { setProducts(P.slice()); }
+
   const statusOf = p => {
     const s = STOCK[p.id] || p.status || S.defaultStatus || "po";
     return STATUSES.includes(s) ? s : "po";
@@ -40,7 +56,10 @@
   cart = cart.filter(l => byId(l.id));
 
   const lineKey = (id, v) => id + "|" + (v || "");
-  const priceOf = (p, v) => (p.variants && v) ? (p.variants.find(x => x.label === v) || p.variants[0]).price : p.price;
+  const variantOf = (p, v) => (p.variants && p.variants.length) ? (p.variants.find(x => x.label === v) || p.variants[0]) : null;
+  const priceOf = (p, v) => { const x = variantOf(p, v); return x ? (Number(x.promo) || x.price) : (Number(p.promo) || p.price); };
+  const normalOf = (p, v) => { const x = variantOf(p, v); return x ? x.price : p.price; };
+  const priceHtml = (p, v) => { const n = normalOf(p, v), e = priceOf(p, v); return e < n ? `<s>${rp(n)}</s> ${rp(e)}` : rp(e); };
   const total = () => cart.reduce((t, l) => t + priceOf(byId(l.id), l.v) * l.q, 0);
   const count = () => cart.reduce((t, l) => t + l.q, 0);
 
@@ -67,13 +86,14 @@
   const selectedVariant = {};
   function renderGrid(filter) {
     currentFilter = filter;
-    const list = P.filter(p => filter === "all" || p.category === filter)
+    const match = p => filter === "all" || (filter === "cup" ? p.format === "cup" : p.group === filter);
+    const list = P.filter(match)
       .map((p, i) => ({ p, i })).sort((x, y) => (statusOf(x.p) === "habis") - (statusOf(y.p) === "habis") || x.i - y.i).map(x => x.p);
     grid.innerHTML = list.map(p => {
       const st = statusOf(p), out = st === "habis";
       const v = p.variants ? (selectedVariant[p.id] || p.variants[0].label) : "";
       const chips = p.variants ? `<div class="chips" role="group" aria-label="Pilih varian">${p.variants.map(x =>
-        `<button type="button" class="chip" data-variant="${esc(x.label)}" data-id="${esc(p.id)}" aria-pressed="${x.label === v}">${esc(x.label)} · ${rp(x.price)}</button>`).join("")}</div>` : "";
+        `<button type="button" class="chip" data-variant="${esc(x.label)}" data-id="${esc(p.id)}" aria-pressed="${x.label === v}">${esc(x.label)} · ${rp(Number(x.promo) || x.price)}</button>`).join("")}</div>` : "";
       return `<article class="card${out ? " is-out" : ""}" data-cat="${esc(p.category)}" data-status="${st}">
         <div class="card-media">
           <img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" width="800" height="1000">
@@ -85,7 +105,7 @@
           <p>${esc(p.desc || "")}</p>
           ${chips}
           <div class="card-foot">
-            <span class="price" data-price="${esc(p.id)}">${rp(priceOf(p, v))}</span>
+            <span class="price${priceOf(p, v) < normalOf(p, v) ? " promo" : ""}" data-price="${esc(p.id)}">${priceHtml(p, v)}</span>
             ${out ? `<button type="button" class="btn add" disabled aria-disabled="true">Habis</button>`
                   : `<button type="button" class="btn btn-ink add" data-add="${esc(p.id)}">+ Keranjang</button>`}
           </div>
@@ -100,7 +120,9 @@
       const id = chip.dataset.id, p = byId(id);
       selectedVariant[id] = chip.dataset.variant;
       $$(`[data-id="${CSS.escape(id)}"]`, grid).forEach(c => c.setAttribute("aria-pressed", c === chip));
-      $(`[data-price="${CSS.escape(id)}"]`, grid).textContent = rp(priceOf(p, chip.dataset.variant));
+      const pe = $(`[data-price="${CSS.escape(id)}"]`, grid);
+      pe.innerHTML = priceHtml(p, chip.dataset.variant);
+      pe.classList.toggle("promo", priceOf(p, chip.dataset.variant) < normalOf(p, chip.dataset.variant));
       return;
     }
     const btn = e.target.closest("[data-add]");
@@ -249,10 +271,16 @@
         if (!d || !d.ok || typeof d.stock !== "object") return;
         STOCK = d.stock;
         try { localStorage.setItem("madre-stock", JSON.stringify({ stock: STOCK, at: Date.now() })); } catch (e) {}
+        if (Array.isArray(d.products) && d.products.length) {
+          setProducts(d.products);
+          try { localStorage.setItem("madre-products", JSON.stringify({ products: d.products, at: Date.now() })); } catch (e) {}
+          // buang isi keranjang yang produknya sudah tidak dijual
+          cart = cart.filter(l => byId(l.id)); save();
+        }
         renderGrid(currentFilter);
         renderCart();
       })
-      .catch(() => {})
+      .catch(e => { try { console.warn("Katalog online gagal dimuat:", e && e.message); } catch (x) {} })
       .finally(() => clearTimeout(timer));
   }
 }

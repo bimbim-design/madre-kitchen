@@ -226,3 +226,7 @@ h3{font-size:22px}
 
 .hp-field{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .privacy-note{font-size:12px;margin-top:-6px}
+
+/* Harga promo */
+.price s{font:500 14px/1 var(--body);color:var(--muted);margin-right:4px;text-decoration-thickness:2px}
+.price.promo{color:#c2410c}
