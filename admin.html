@@ -1135,6 +1135,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
   function needsDrive(p) { return !p.imageId && /^images\//.test(p.image || ""); }
   $("#p-photos-go").addEventListener("click", async () => {
     const b = $("#p-photos-go"), m = $("#p-photos-msg"), list = products.filter(needsDrive);
+    if (!list.length) { $("#p-photos").hidden = true; return; }
     b.disabled = true; m.className = "msg";
     let ok = 0; const fail = [];
     for (let i = 0; i < list.length; i++) {
@@ -1149,8 +1150,10 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
     m.className = "msg" + (fail.length ? " warn" : "");
     m.textContent = `Selesai: ${ok} dari ${list.length} foto pindah ke Drive.` + (fail.length ? " Gagal: " + fail.join("; ") : "");
     b.disabled = false;
-    pLoaded = false; await loadProducts();
-    if (!fail.length) { $("#p-photos").hidden = false; }
+    if (fail.length) return; // kotak tetap tampil dengan daftar yang gagal, bisa diklik ulang
+    const done = m.textContent;
+    pLoaded = false; await loadProducts(); // kotak otomatis hilang kalau semua foto sudah di Drive
+    m.textContent = ""; pmsg(done);
   });
 
   /* ---------- Status sistem ---------- */
