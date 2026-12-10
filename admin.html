@@ -1494,16 +1494,11 @@ body.locked #gate{display:grid;place-items:center;min-height:100vh;min-height:10
     m.textContent = ph.length >= 10 ? "Chat WA dibuka. Lampirkan gambar invoice (Download PNG) di chat itu." : "No. WA pembeli kosong: pilih kontaknya di WhatsApp, lalu lampirkan gambar invoice.";
   });
 
-  // buka otomatis kalau kode tersimpan di perangkat ini dan masih benar
-  (async () => {
+  // Kode tersimpan di perangkat ini: langsung buka admin tanpa menampilkan form kode.
+  // Kode tetap dicek server saat data pertama dimuat; kalau sudah tidak berlaku, call() mengunci lagi.
+  (() => {
     const saved = store.get();
-    if (!saved) { lock(); window.MadreSplash.ready(); return; }
-    spinMsg($("#gate-msg"), "Memeriksa kode tersimpan…");
-    try {
-      const d = await verify(saved);
-      if (d.ok) unlock(saved);
-      else lock(d.error === "PIN salah" ? "Kode admin sudah berubah. Masuk lagi dengan kode baru." : d.error);
-    } catch (e) { gmsg("Tidak bisa terhubung. Cek internet, lalu masukkan kode lagi.", true); setTimeout(() => $("#gate-pin").focus(), 50); }
+    if (saved) unlock(saved); else lock();
     window.MadreSplash.ready();
   })();
 }
