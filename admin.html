@@ -175,6 +175,14 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
 .internal{border-style:dashed}
 .margin{margin:0;font-weight:700}
 .danger{border-color:#b3261e}
+/* bar aksi produk: nempel di bawah layar */
+.pe-actions{position:sticky;bottom:0;z-index:6;margin-top:24px;background:var(--cream);border-top:2.5px solid var(--ink);box-shadow:0 -6px 16px rgba(20,17,16,.08)}
+.pe-actions-in{display:flex;align-items:center;gap:12px;max-width:1320px;margin:0 auto;padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom))}
+.pe-actions .msg{flex:1;min-width:0;margin:0;font-size:14px}
+.pe-actions #pe-save{margin-left:auto;min-width:120px}
+.btn-del{color:#b3261e;border-color:#b3261e;box-shadow:2px 2px 0 #b3261e}
+.btn-del[data-confirm="1"]{background:#b3261e;color:#fff}
+@media (max-width:640px){.pe-actions-in{flex-wrap:wrap;gap:8px 10px}.pe-actions .msg{order:3;flex-basis:100%}.pe-actions .msg:empty{display:none}}
 .pcard{background:var(--paper);border:2.5px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:5px 5px 0 var(--ink);max-width:300px}
 .pcard .ph{position:relative;aspect-ratio:4/5;background:#eadfcb;border-bottom:2.5px solid var(--ink)}
 .pcard .ph img{width:100%;height:100%;object-fit:cover;display:block}
@@ -491,7 +499,6 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
   <div class="dbar">
     <button type="button" class="btn btn-sm" id="pe-back">← Kembali</button>
     <div class="dtitle"><h2 id="pe-title">Produk baru</h2><span id="pe-sub"></span></div>
-    <button type="button" class="btn btn-ink" id="pe-save">Simpan</button>
   </div>
   <div class="layout pe-layout">
     <section class="panel" aria-label="Form produk">
@@ -541,6 +548,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
           <label class="remember"><input type="checkbox" id="pe-visible" checked> Tampil di website</label>
           <label>Urutan<input id="pe-order" type="number" min="0" step="1" inputmode="numeric"></label>
         </div>
+        <p class="hint">Produk musiman cukup dihilangkan centang "Tampil di website". Hapus permanen tidak bisa dibatalkan.</p>
       </div>
       <div class="card stack internal">
         <h2>Internal</h2>
@@ -550,17 +558,18 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
         <label>Harga modal per item (Rp)<input id="pe-cost" type="number" min="0" step="500" inputmode="numeric"></label>
         <p class="margin" id="pe-margin"></p>
       </div>
-      <div class="card stack danger" id="pe-danger" hidden>
-        <h2>Hapus produk</h2>
-        <p class="hint">Untuk produk musiman, cukup hilangkan centang "Tampil di website". Hapus permanen tidak bisa dibatalkan.</p>
-        <button type="button" class="btn btn-sm" id="pe-delete">Hapus permanen</button>
-      </div>
     </section>
     <section class="preview" aria-label="Pratinjau kartu produk">
       <p class="lbl">Pratinjau di website</p>
       <article class="pcard" id="pe-preview"></article>
-      <p class="msg" id="pe-msg" role="status"></p>
     </section>
+  </div>
+  <div class="pe-actions">
+    <div class="pe-actions-in">
+      <span id="pe-danger" hidden><button type="button" class="btn btn-sm btn-del" id="pe-delete">Hapus permanen</button></span>
+      <p class="msg" id="pe-msg" role="status"></p>
+      <button type="button" class="btn btn-ink" id="pe-save">Simpan</button>
+    </div>
   </div>
 </section>
 
