@@ -253,7 +253,10 @@ variants: [
 
 ## 4. Halaman admin (`/admin.html`)
 
-Satu halaman untuk istri, tiga tab:
+Satu halaman untuk istri, tiga tab. Saat dibuka, muncul layar **Masuk Admin**: isi kode admin (= `ADMIN_PIN`) sekali. Kode dicek ke Apps Script; centang **Ingat di perangkat ini** supaya tidak perlu isi lagi di HP/laptop itu (tanpa centang, kode hilang saat tab ditutup). Tombol **Keluar** di pojok kanan atas menghapus kode dari perangkat. Kalau `ADMIN_PIN` diganti, perangkat yang tersimpan otomatis diminta masuk ulang.
+
+> Layar masuk hanya menutup tampilan. Pengaman sebenarnya tetap di Apps Script: data pesanan dan data internal produk hanya dikirim kalau PIN benar.
+
 
 - **Pesanan** (PIN): daftar pesanan (otomatis dari website + pesanan manual), filter per PO, ringkasan uang masuk, rekap produksi. **Klik satu pesanan** untuk membuka detailnya: edit data & item, isi ongkir/diskon/DP, ubah status bayar dan tahap, lalu Simpan, Download PNG/PDF invoice, atau Kirim ke WA pembeli. Tombol **+ Pesanan manual** untuk pesanan dari chat biasa.
 - **Produk** (PIN): tambah/edit/arsip produk (foto, nama, deskripsi, kelompok, format, harga, harga promo, varian, status stok, sumber/vendor, harga modal). Status stok bisa diubah langsung dari daftar.

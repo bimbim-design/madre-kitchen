@@ -272,6 +272,25 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
 .checks .ok .ic{background:#2fbf71}.checks .bad .ic{background:#b3261e}.checks .wait .ic{background:var(--muted)}
 .checks b{display:block}.checks small{color:var(--muted)}
 
+/* Layar masuk admin */
+body.locked>*:not(#gate){display:none!important}
+#gate{display:none}
+body.locked #gate{display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:24px;background:var(--orange)}
+.gate-card{width:min(400px,100%);background:var(--paper);border:2.5px solid var(--ink);border-radius:24px;padding:28px 24px;box-shadow:8px 8px 0 var(--ink);display:grid;gap:16px;text-align:center}
+.gate-card img{height:64px;width:auto;margin:0 auto}
+.gate-card h1{font-size:28px}
+.gate-card p{margin:0;color:var(--muted);font-size:14px}
+.gate-card form{display:grid;gap:12px;text-align:left}
+.gate-card input[type=password]{font-size:24px;letter-spacing:.3em;text-align:center;padding:12px}
+.gate-card .btn{width:100%}
+.gate-card .msg{min-height:20px;margin:0;text-align:center}
+.gate-card .msg.warn{color:#b3261e}
+.gate-back{font-size:13px;font-weight:700;color:var(--ink)}
+.bar .bar-links{margin-left:auto;display:flex;gap:16px;align-items:center}
+.bar .bar-links a{margin-left:0}
+.bar .bar-links button{background:none;border:0;padding:0;font:700 14px/1 inherit;font-family:inherit;color:#b3261e;cursor:pointer;text-decoration:underline}
+@media (max-width:640px){.bar .bar-links{gap:12px}.bar .bar-links button{font-size:13px}}
+
 @media print{
   @page{size:A5 portrait;margin:10mm}
   body{background:#fff}
@@ -282,11 +301,26 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
 }
 </style>
 </head>
-<body>
+<body class="locked">
+<main id="gate" aria-labelledby="gate-title">
+  <div class="gate-card">
+    <img src="images/brand/logo.webp" alt="Madre Kitchen">
+    <h1 id="gate-title">Masuk Admin</h1>
+    <p>Halaman ini khusus pengelola Madre Kitchen.</p>
+    <form id="gate-form" autocomplete="on">
+      <input type="text" name="username" value="admin" autocomplete="username" hidden>
+      <label>Kode admin<input id="gate-pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••••" required></label>
+      <label class="remember"><input type="checkbox" id="gate-remember" checked> Ingat di perangkat ini</label>
+      <button type="submit" class="btn btn-ink" id="gate-go">Masuk</button>
+      <p class="msg" id="gate-msg" role="status" aria-live="polite"></p>
+    </form>
+    <a class="gate-back" href="./">← Kembali ke website</a>
+  </div>
+</main>
 <header class="bar">
   <img src="images/brand/logo.webp" alt="Madre Kitchen">
   <h1>Admin</h1>
-  <a href="./">← Ke website</a>
+  <div class="bar-links"><a href="./">← Ke website</a><button type="button" id="logout">Keluar</button></div>
 </header>
 <nav class="tabs" role="tablist" aria-label="Menu admin">
   <button type="button" role="tab" class="tab" id="t-pesanan" data-tab="pesanan" aria-selected="true">Pesanan</button>
@@ -435,9 +469,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
         </div>
       </div>
       <p class="warnbox" id="o-warn" hidden></p>
-      <div class="o-pin" id="o-pin-box">
-        <label>PIN admin<input id="o-pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN"></label>
-        <button type="button" class="btn btn-ink" id="o-unlock">Buka daftar</button>
+      <div class="o-pin" id="o-pin-box" hidden>
       </div>
       <div class="o-filters">
         <input id="o-q" type="search" placeholder="Cari nama, kode, produk" aria-label="Cari pesanan">
@@ -478,9 +510,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
         </div>
       </div>
       <p class="warnbox" id="p-warn" hidden></p>
-      <div class="o-pin" id="p-pin-box">
-        <label>PIN admin<input id="p-pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN"></label>
-        <button type="button" class="btn btn-ink" id="p-unlock">Buka produk</button>
+      <div class="o-pin" id="p-pin-box" hidden>
       </div>
       <div class="card stack migrate" id="p-migrate" hidden>
         <h3>Salin produk dari website</h3>
@@ -862,7 +892,6 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
   const normPrice = p => { const v = (p.variants || [])[0]; return v ? v.price : p.price; };
   let products = [], pLoaded = false, editing = null, photo = null, photoDirty = false;
   const pmsg = (t, w) => { const m = $("#p-msg"); m.className = "msg" + (w ? " warn" : ""); m.textContent = t; };
-  try { const sp = localStorage.getItem("madre-pin"); if (sp) $("#p-pin").value = sp; } catch (e) {}
 
   // katalog publik untuk form invoice (tanpa PIN)
   if (API) fetch(API, { cache: "no-store" }).then(r => r.json()).then(d => { if (d && d.ok && Array.isArray(d.products) && d.products.length && !pLoaded) setCatalog(d.products); }).catch(() => {});
@@ -870,7 +899,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
   async function loadProducts() {
     const warn = $("#p-warn");
     if (!API) { warn.hidden = false; warn.textContent = "Belum tersambung ke Google Sheet (stockApi kosong)."; return; }
-    if (!getPin()) { pmsg("Masukkan PIN untuk membuka produk.", true); $("#p-pin").focus(); return; }
+    if (!getPin()) { lock(); return; }
     pmsg("Memuat produk…");
     try {
       const d = await call({ action: "products" });
@@ -915,8 +944,6 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
     }).join("") || (pLoaded ? `<p class="hint">Belum ada produk yang cocok.</p>` : "");
   }
   ["#p-q", "#p-group", "#p-vis", "#p-src"].forEach(q => $(q).addEventListener("input", renderProducts));
-  $("#p-unlock").addEventListener("click", loadProducts);
-  $("#p-pin").addEventListener("keydown", e => { if (e.key === "Enter") loadProducts(); });
   $("#p-reload").addEventListener("click", () => { pLoaded = false; loadProducts(); });
 
   // ubah stok langsung dari daftar
@@ -1193,16 +1220,48 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
   const DAYS = ["minggu", "senin", "selasa", "rabu", "kamis", "jumat", "sabtu"];
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
   let orders = [], oLoaded = false;
-  function getPin() {
-    const v = ($("#o-pin").value || $("#p-pin").value || "").trim();
-    if (v) return v;
-    try { return localStorage.getItem("madre-pin") || ""; } catch (e) { return ""; }
+  /* ---------- Masuk admin ---------- */
+  const PIN_KEY = "madre-pin";
+  let adminPin = "";
+  const store = { get() { try { return localStorage.getItem(PIN_KEY) || sessionStorage.getItem(PIN_KEY) || ""; } catch (e) { return ""; } },
+    set(v, remember) { try { (remember ? localStorage : sessionStorage).setItem(PIN_KEY, v); (remember ? sessionStorage : localStorage).removeItem(PIN_KEY); } catch (e) {} },
+    clear() { try { localStorage.removeItem(PIN_KEY); sessionStorage.removeItem(PIN_KEY); } catch (e) {} } };
+  function getPin() { return adminPin; }
+  const gmsg = (t, w) => { const m = $("#gate-msg"); m.className = "msg" + (w ? " warn" : ""); m.textContent = t; };
+  function lock(note) {
+    adminPin = ""; store.clear(); oLoaded = false; pLoaded = false;
+    document.body.classList.add("locked"); $("#gate-pin").value = "";
+    if (note) gmsg(note, true);
+    setTimeout(() => $("#gate-pin").focus(), 50);
   }
-  try { const sp = localStorage.getItem("madre-pin"); if (sp) $("#o-pin").value = sp; } catch (e) {}
+  function unlock(pin) {
+    adminPin = pin; document.body.classList.remove("locked"); gmsg("");
+    show(location.hash.slice(1) || "pesanan");
+  }
+  async function verify(pin) {
+    if (!API) return { ok: true };
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ pin, check: true }) });
+    return r.json();
+  }
+  $("#gate-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const pin = $("#gate-pin").value.trim(), b = $("#gate-go");
+    if (!pin) return;
+    b.disabled = true; gmsg("Memeriksa kode…");
+    try {
+      const d = await verify(pin);
+      if (d.ok) { store.set(pin, $("#gate-remember").checked); unlock(pin); }
+      else { gmsg(d.error === "PIN salah" ? "Kode salah. Coba lagi." : (d.error || "Gagal masuk."), true); $("#gate-pin").select(); }
+    } catch (err) { gmsg("Tidak bisa terhubung. Cek internet, lalu coba lagi.", true); }
+    finally { b.disabled = false; }
+  });
+  $("#logout").addEventListener("click", () => { lock(); gmsg("Kamu sudah keluar."); history.replaceState(null, "", "#pesanan"); });
   const omsg = (t, warn) => { const m = $("#o-msg"); m.className = "msg" + (warn ? " warn" : ""); m.textContent = t; };
   async function call(body) {
     const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ pin: getPin(), ...body }) });
-    return r.json();
+    const d = await r.json();
+    if (d && d.error === "PIN salah") lock("Kode admin sudah berubah. Masuk lagi dengan kode baru.");
+    return d;
   }
   // tanggal PO = hari PO berikutnya (atau hari itu juga) sejak pesanan dibuat
   function poDate(waktu) {
@@ -1219,7 +1278,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
   async function loadOrders() {
     const warn = $("#o-warn");
     if (!API) { warn.hidden = false; warn.textContent = "Stok/pesanan online belum tersambung (stockApi kosong)."; return; }
-    if (!getPin()) { omsg("Masukkan PIN untuk membuka daftar pesanan.", true); $("#o-pin").focus(); return; }
+    if (!getPin()) { lock(); return; }
     omsg("Memuat pesanan…");
     try {
       const d = await call({ action: "orders", limit: 1000 });
@@ -1293,8 +1352,6 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
       </article>`).join("") || (oLoaded ? `<p class="hint">Tidak ada pesanan yang cocok dengan filter.</p>` : "");
   }
   ["#o-q", "#o-po", "#o-stage", "#o-pay"].forEach(q => $(q).addEventListener("input", renderOrders));
-  $("#o-unlock").addEventListener("click", loadOrders);
-  $("#o-pin").addEventListener("keydown", e => { if (e.key === "Enter") loadOrders(); });
   $("#o-reload").addEventListener("click", () => { oLoaded = false; loadOrders(); });
 
   $("#o-list").addEventListener("change", async e => {
@@ -1374,7 +1431,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
   async function saveDetail() {
     const out = (t, w) => { const m = $("#out-msg"); m.className = "msg" + (w ? " warn" : ""); m.textContent = t; };
     if (!API) { out("Pesanan online belum tersambung (stockApi kosong).", true); return; }
-    if (!getPin()) { out("Isi PIN dulu di tab Pesanan.", true); return; }
+    if (!getPin()) { lock(); return; }
     const s = window.MadreInvoice.get();
     const items = (s.items || []).filter(it => it.name);
     if (!items.length) { out("Belum ada item.", true); return; }
@@ -1416,7 +1473,17 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
     m.textContent = ph.length >= 10 ? "Chat WA dibuka. Lampirkan gambar invoice (Download PNG) di chat itu." : "No. WA pembeli kosong: pilih kontaknya di WhatsApp, lalu lampirkan gambar invoice.";
   });
 
-  show(location.hash.slice(1) || "pesanan");
+  // buka otomatis kalau kode tersimpan di perangkat ini dan masih benar
+  (async () => {
+    const saved = store.get();
+    if (!saved) { lock(); return; }
+    gmsg("Memeriksa kode tersimpan…");
+    try {
+      const d = await verify(saved);
+      if (d.ok) unlock(saved);
+      else lock(d.error === "PIN salah" ? "Kode admin sudah berubah. Masuk lagi dengan kode baru." : d.error);
+    } catch (e) { gmsg("Tidak bisa terhubung. Cek internet, lalu masukkan kode lagi.", true); setTimeout(() => $("#gate-pin").focus(), 50); }
+  })();
 }
 </script>
 
