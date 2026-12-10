@@ -67,7 +67,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .warnbox[hidden]{display:none}
 
 /* Invoice */
-.preview{position:sticky;top:16px;display:grid;gap:14px}
+.preview{position:sticky;top:84px;display:grid;gap:14px}
 @media (max-width:980px){.preview{position:static}}
 .inv{background:var(--paper);border:2.5px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:6px 6px 0 var(--ink);font-size:15px}
 .inv-head{background:var(--orange);color:var(--cream);padding:22px 24px;display:flex;justify-content:space-between;gap:16px;align-items:center;border-bottom:2.5px solid var(--ink)}
@@ -107,6 +107,21 @@ td.num{padding-left:10px}
 .inv-foot{text-align:center;font-size:13px;color:var(--muted);margin:0}
 .note-box{font-size:14px;margin:0;padding:10px 14px;border-left:4px solid var(--pink);background:#fff1f7}
 .note-box[hidden]{display:none}
+
+/* Detail pesanan */
+.dbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px max(4vw,16px) 0;max-width:1320px;margin:0 auto}
+.dtitle{flex:1;min-width:0}
+.dtitle h2{font-size:24px}
+.dtitle span{color:var(--muted);font-size:13px}
+details.card summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::before{content:"+";font:700 20px/1 var(--body);width:22px}
+details.card[open] summary::before{content:"−"}
+details.card summary h2{margin:0}
+details.card[open] summary{margin-bottom:12px}
+.ocard{cursor:pointer}
+.ocard:hover{transform:translateY(-2px)}
+.ocard:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
 
 /* Pesanan */
 .wrap-admin.wide{max-width:1100px}
@@ -175,7 +190,7 @@ td.num{padding-left:10px}
 @media print{
   @page{size:A5 portrait;margin:10mm}
   body{background:#fff}
-  .bar,.tabs,.panel,.preview-actions{display:none!important}
+  .bar,.tabs,.dbar,.panel,.preview-actions{display:none!important}
   .layout{display:block;padding:0}
   .preview{position:static}
   .inv{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -189,31 +204,36 @@ td.num{padding-left:10px}
   <a href="./">← Ke website</a>
 </header>
 <nav class="tabs" role="tablist" aria-label="Menu admin">
-  <button type="button" role="tab" class="tab" id="t-invoice" data-tab="invoice" aria-selected="true">Invoice</button>
-  <button type="button" role="tab" class="tab" id="t-pesanan" data-tab="pesanan" aria-selected="false">Pesanan</button>
+  <button type="button" role="tab" class="tab" id="t-pesanan" data-tab="pesanan" aria-selected="true">Pesanan</button>
   <button type="button" role="tab" class="tab" id="t-stok" data-tab="stok" aria-selected="false">Stok</button>
   <button type="button" role="tab" class="tab" id="t-status" data-tab="status" aria-selected="false">Status sistem</button>
 </nav>
 
-<section id="tab-invoice" data-panel="invoice" role="tabpanel" aria-labelledby="t-invoice">
+<section id="tab-detail" data-panel="detail" role="tabpanel" aria-labelledby="t-pesanan" hidden>
+
+<div class="dbar">
+  <button type="button" class="btn btn-sm" id="d-back">← Daftar pesanan</button>
+  <div class="dtitle"><h2 id="d-title">Detail pesanan</h2><span id="d-sub"></span></div>
+  <button type="button" class="btn btn-ink" id="d-save">Simpan</button>
+</div>
 
 <div class="layout">
-  <section class="panel" aria-label="Form invoice">
-    <div class="card">
-      <h2>1. Tempel pesan WA</h2>
-      <p class="hint">Copy pesan pesanan dari pembeli (yang diawali "Halo Madre Kitchen!"), tempel di sini, lalu klik Baca pesanan.</p>
+  <section class="panel" aria-label="Form pesanan">
+    <details class="card" id="paste-box">
+      <summary><h2>Tempel pesan WA</h2></summary>
+      <p class="hint">Untuk pesanan yang masuk lewat chat biasa. Copy pesan pembeli, tempel di sini, lalu klik Baca pesanan.</p>
       <textarea id="paste" rows="6" placeholder="Halo Madre Kitchen! Saya mau ikut PO hari Rabu:&#10;&#10;- 2x Oatmeal Brownies Cup = Rp20.000&#10;..."></textarea>
       <div class="actions" style="margin-top:10px">
         <button type="button" class="btn btn-ink" id="parse">Baca pesanan</button>
         <button type="button" class="btn" id="reset">Kosongkan semua</button>
       </div>
       <p class="msg" id="parse-msg" role="status"></p>
-    </div>
+    </details>
 
     <div class="card stack">
-      <h2>2. Data pembeli</h2>
+      <h2>1. Data pembeli</h2>
       <div class="row">
-        <label>Nomor invoice<input id="no" type="text"></label>
+        <label>Kode pesanan / invoice<input id="no" type="text"></label>
         <label>Tanggal<input id="date" type="date"></label>
       </div>
       <div class="row">
@@ -232,13 +252,13 @@ td.num{padding-left:10px}
     </div>
 
     <div class="card stack">
-      <h2>3. Item pesanan</h2>
+      <h2>2. Item pesanan</h2>
       <div class="items" id="items"></div>
       <div class="actions"><button type="button" class="btn btn-sm" id="add-item">+ Tambah item</button></div>
     </div>
 
     <div class="card stack">
-      <h2>4. Ongkir, diskon, status</h2>
+      <h2>3. Ongkir, pembayaran &amp; tahap</h2>
       <div class="row3">
         <label>Ongkir (Rp)<input id="ongkir" type="number" min="0" step="500" inputmode="numeric" value="0"></label>
         <label>Diskon (Rp)<input id="diskon" type="number" min="0" step="500" inputmode="numeric" value="0"></label>
@@ -252,6 +272,9 @@ td.num{padding-left:10px}
           <label><input type="radio" name="status" value="lunas">Lunas</label>
         </div>
       </div>
+      <label>Tahap pesanan<select id="stage">
+        <option>Baru</option><option>Diproses</option><option>Siap</option><option>Selesai</option><option>Batal</option>
+      </select></label>
     </div>
   </section>
 
@@ -305,8 +328,9 @@ td.num{padding-left:10px}
       </div>
     </div>
     <div class="actions preview-actions">
-      <button type="button" class="btn btn-ink" id="save-order">Simpan ke daftar pesanan</button>
+      <button type="button" class="btn btn-ink" id="save-order">Simpan</button>
       <button type="button" class="btn btn-lime" id="dl-png">Download PNG</button>
+      <button type="button" class="btn" id="send-wa-buyer">Kirim ke WA pembeli</button>
       <button type="button" class="btn" id="dl-pdf">Simpan PDF</button>
       <button type="button" class="btn" id="copy-txt">Copy ringkasan teks</button>
     </div>
@@ -321,9 +345,12 @@ td.num{padding-left:10px}
       <div class="stok-head">
         <div>
           <h2>Daftar pesanan</h2>
-          <p class="hint">Pesanan dari website tercatat otomatis saat pembeli menekan kirim ke WhatsApp (status <b>Baru</b>). Cocokkan dengan chat yang masuk, lalu ubah statusnya.</p>
+          <p class="hint">Pesanan dari website tercatat otomatis (tahap <b>Baru</b>). Klik pesanan untuk isi ongkir, ubah status, dan bikin invoice.</p>
         </div>
-        <button type="button" class="btn btn-sm" id="o-reload">Muat ulang</button>
+        <div class="actions">
+          <button type="button" class="btn btn-sm btn-ink" id="o-new">+ Pesanan manual</button>
+          <button type="button" class="btn btn-sm" id="o-reload">Muat ulang</button>
+        </div>
       </div>
       <p class="warnbox" id="o-warn" hidden></p>
       <div class="o-pin" id="o-pin-box">
@@ -412,10 +439,11 @@ td.num{padding-left:10px}
   const fmtDate = s => { if (!s) return "-"; const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }); };
   const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
 
-  const blank = () => ({ no: newNo(), date: today(), name: "", phone: "", ship: "pickup", addr: "", note: "", items: [], ongkir: 0, diskon: 0, dp: 0, status: "belum" });
+  const blank = () => ({ no: newNo(), date: today(), name: "", phone: "", ship: "pickup", addr: "", note: "", items: [], ongkir: 0, diskon: 0, dp: 0, status: "belum", stage: "Baru", isNew: true });
+  let dirty = false;
   let st = blank();
   try { const saved = JSON.parse(localStorage.getItem("madre-invoice") || "null"); if (saved && saved.items) st = { ...blank(), ...saved }; } catch (e) {}
-  const persist = () => { try { localStorage.setItem("madre-invoice", JSON.stringify(st)); } catch (e) {} };
+  const persist = () => { dirty = true; try { localStorage.setItem("madre-invoice", JSON.stringify(st)); } catch (e) {} };
 
   /* ---------- Baca pesan WA ---------- */
   function findProduct(name) {
@@ -464,6 +492,8 @@ td.num{padding-left:10px}
     fields.forEach(f => $("#" + f).value = st[f] ?? "");
     $$('input[name="ship"]').forEach(r => r.checked = r.value === st.ship);
     $$('input[name="status"]').forEach(r => r.checked = r.value === st.status);
+    $("#stage").value = st.stage || "Baru";
+    $("#no").readOnly = !st.isNew;
     $("#addr-wrap").hidden = st.ship !== "kurir";
     renderItems();
   }
@@ -473,6 +503,7 @@ td.num{padding-left:10px}
   }));
   $$('input[name="ship"]').forEach(r => r.addEventListener("change", () => { st.ship = r.value; $("#addr-wrap").hidden = st.ship !== "kurir"; persist(); render(); }));
   $$('input[name="status"]').forEach(r => r.addEventListener("change", () => { st.status = r.value; persist(); render(); }));
+  $("#stage").addEventListener("change", e => { st.stage = e.target.value; persist(); });
 
   const productOptions = sel => `<option value="">— pilih produk —</option>` + P.map(p => `<option value="${esc(p.id)}"${p.id === sel ? " selected" : ""}>${esc(p.name)}${p.badge ? " · " + esc(p.badge) : ""}</option>`).join("");
   function renderItems() {
@@ -582,7 +613,7 @@ td.num{padding-left:10px}
     try { window.print(); } catch (e) { out("Browser ini nggak bisa print dari sini.", true); }
     document.title = t;
   });
-  $("#copy-txt").addEventListener("click", async () => {
+  function copyText() {
     const c = calc(), pay = S.payment || {};
     const lines = [`*Invoice ${S.brand}*`, `No: ${st.no}`, `Tanggal: ${fmtDate(st.date)}`, `Untuk: ${st.name || "-"}`, "",
       ...st.items.filter(it => it.name).map(it => `- ${it.qty}x ${it.name}${it.variant ? " (" + it.variant + ")" : ""} = ${rp(it.price * it.qty)}`), "",
@@ -596,14 +627,21 @@ td.num{padding-left:10px}
       if (S.qris && S.qris.payload) lines.push("", "Bayar via QRIS: scan QR di gambar invoice.");
       if (pay.accountNumber && !/ISI/i.test(pay.accountNumber)) lines.push(`Atau transfer ke ${pay.bank} ${pay.accountNumber} a.n. ${pay.accountName}`);
     }
-    try { await navigator.clipboard.writeText(lines.join("\n")); out("Ringkasan tersalin. Tinggal paste di WA."); }
+    return lines.join("\n");
+  }
+  $("#copy-txt").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(copyText()); out("Ringkasan tersalin. Tinggal paste di WA."); }
     catch (e) { out("Gagal menyalin otomatis. Coba lagi, atau pakai PNG.", true); }
   });
 
   // dipakai tab Pesanan: buka pesanan lama di invoice, dan ambil data invoice untuk disimpan
   window.MadreInvoice = {
-    load: o => { st = { ...blank(), ...o }; persist(); fillForm(); render(); },
-    get: () => ({ ...st, calc: calc() })
+    load: o => { st = { ...blank(), ...o }; persist(); dirty = false; fillForm(); render(); $("#parse-msg").textContent = ""; $("#out-msg").textContent = ""; },
+    get: () => ({ ...st, calc: calc() }),
+    set: o => { st = { ...st, ...o }; persist(); fillForm(); render(); },
+    isDirty: () => dirty,
+    clean: () => { dirty = false; },
+    summary: () => copyText()
   };
 
   fillForm(); render();
@@ -620,11 +658,13 @@ td.num{padding-left:10px}
 
   /* ---------- Tabs ---------- */
   function show(tab) {
-    if (!["invoice", "pesanan", "stok", "status"].includes(tab)) tab = "invoice";
-    $$(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.tab === tab));
+    if (tab === "invoice") tab = "detail";               // alamat lama #invoice
+    if (!["pesanan", "detail", "stok", "status"].includes(tab)) tab = "pesanan";
+    $$(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.tab === (tab === "detail" ? "pesanan" : tab)));
     $$("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== tab);
+    if (tab === "detail") updateDetailHead();
     if (tab === "stok" && !loaded) loadStock();
-    if (tab === "pesanan" && !oLoaded && getPin()) loadOrders();
+    if ((tab === "pesanan" || tab === "detail") && !oLoaded && getPin()) loadOrders();
     if (tab === "status") runChecks();
   }
   $$(".tab").forEach(t => t.addEventListener("click", () => { history.replaceState(null, "", "#" + t.dataset.tab); show(t.dataset.tab); }));
@@ -807,7 +847,7 @@ td.num{padding-left:10px}
     $("#o-rekap").innerHTML = rows.map(([k, n]) => `<tr><td>${esc(k)}</td><td class="num">× ${n}</td></tr>`).join("");
     // daftar
     $("#o-list").innerHTML = list.map(o => `
-      <article class="ocard${o.status_pesanan === "Batal" ? " batal" : ""}">
+      <article class="ocard${o.status_pesanan === "Batal" ? " batal" : ""}" data-card="${esc(o.kode)}" tabindex="0" aria-label="Buka pesanan ${esc(o.kode)}">
         <div class="ocard-top"><b>${esc(o.nama || "(tanpa nama)")}<span class="tag ${o.sumber === "web" ? "web" : "admin"}">${o.sumber === "web" ? "web" : "admin"}</span></b>
           <span>${esc(o.kode)} · ${esc(o.waktu)} · PO ${esc(poLabel(o.po))}</span></div>
         <p class="items-line">${esc(o.items)}</p>
@@ -816,7 +856,7 @@ td.num{padding-left:10px}
           <span class="tot">${rpx(o.total)}</span>
           <select data-k="status_bayar" data-kode="${esc(o.kode)}" aria-label="Status bayar ${esc(o.kode)}">${PAYS.map(p => `<option${p === o.status_bayar ? " selected" : ""}>${p}</option>`).join("")}</select>
           <select data-k="status_pesanan" data-kode="${esc(o.kode)}" aria-label="Tahap ${esc(o.kode)}">${STAGES.map(s => `<option${s === o.status_pesanan ? " selected" : ""}>${s}</option>`).join("")}</select>
-          <button type="button" class="btn btn-sm" data-open="${esc(o.kode)}">Invoice</button>
+          <button type="button" class="btn btn-sm" data-open="${esc(o.kode)}">Buka</button>
           <button type="button" class="btn btn-sm" data-del="${esc(o.kode)}" aria-label="Hapus ${esc(o.kode)}">Hapus</button>
         </div>
       </article>`).join("") || (oLoaded ? `<p class="hint">Tidak ada pesanan yang cocok dengan filter.</p>` : "");
@@ -838,19 +878,45 @@ td.num{padding-left:10px}
       renderOrders(); omsg(`${kode}: ${v}`);
     } catch (err) { omsg("Gagal menyimpan. Cek koneksi.", true); }
   });
+  /* ---------- Detail pesanan ---------- */
+  const toInvoice = o => ({
+    no: o.kode, date: String(o.waktu).slice(0, 10), name: o.nama || "", phone: String(o.wa || ""),
+    ship: o.cara_terima === "kurir" ? "kurir" : "pickup", addr: o.alamat || "", note: o.catatan || "",
+    items: (o.items_json || []).map(it => ({ id: it.id, name: it.name, variant: it.variant || "", qty: it.qty, price: it.price })),
+    ongkir: Number(o.ongkir) || 0, diskon: Number(o.diskon) || 0, dp: Number(o.dp) || 0,
+    status: o.status_bayar === "Lunas" ? "lunas" : o.status_bayar === "DP" ? "dp" : "belum",
+    stage: o.status_pesanan || "Baru", isNew: false
+  });
+  function updateDetailHead() {
+    const s = window.MadreInvoice.get();
+    const o = orders.find(x => x.kode === s.no);
+    $("#d-title").textContent = s.isNew ? "Pesanan manual baru" : `Pesanan ${s.name || s.no}`;
+    $("#d-sub").textContent = s.isNew ? "Belum tersimpan" : `${s.no}${o ? " · masuk " + o.waktu + " · dari " + (o.sumber === "web" ? "website" : "admin") : ""}`;
+    $("#paste-box").open = !!s.isNew && !(s.items || []).length;
+  }
+  function openOrder(kode) {
+    const o = orders.find(x => x.kode === kode); if (!o) return;
+    window.MadreInvoice.load(toInvoice(o));
+    history.replaceState(null, "", "#detail"); show("detail"); window.scrollTo(0, 0);
+  }
+  $("#o-new").addEventListener("click", () => {
+    window.MadreInvoice.load({});
+    history.replaceState(null, "", "#detail"); show("detail"); window.scrollTo(0, 0);
+  });
+  $("#d-back").addEventListener("click", () => {
+    const b = $("#d-back");
+    if (window.MadreInvoice.isDirty() && b.dataset.confirm !== "1") {
+      b.dataset.confirm = "1"; b.textContent = "Belum disimpan. Klik lagi untuk buang";
+      setTimeout(() => { b.dataset.confirm = ""; b.textContent = "← Daftar pesanan"; }, 4000);
+      return;
+    }
+    b.dataset.confirm = ""; b.textContent = "← Daftar pesanan";
+    window.MadreInvoice.clean();
+    history.replaceState(null, "", "#pesanan"); show("pesanan");
+  });
+
   $("#o-list").addEventListener("click", async e => {
     const open = e.target.closest("[data-open]"), del = e.target.closest("[data-del]");
-    if (open) {
-      const o = orders.find(x => x.kode === open.dataset.open); if (!o) return;
-      window.MadreInvoice.load({
-        no: o.kode, date: String(o.waktu).slice(0, 10), name: o.nama || "", phone: o.wa || "",
-        ship: o.cara_terima === "kurir" ? "kurir" : "pickup", addr: o.alamat || "", note: o.catatan || "",
-        items: (o.items_json || []).map(it => ({ id: it.id, name: it.name, variant: it.variant || "", qty: it.qty, price: it.price })),
-        ongkir: Number(o.ongkir) || 0, diskon: Number(o.diskon) || 0, dp: Number(o.dp) || 0,
-        status: o.status_bayar === "Lunas" ? "lunas" : o.status_bayar === "DP" ? "dp" : "belum"
-      });
-      history.replaceState(null, "", "#invoice"); show("invoice"); window.scrollTo(0, 0);
-    }
     if (del) {
       const kode = del.dataset.del;
       if (del.dataset.confirm !== "1") { del.dataset.confirm = "1"; del.textContent = "Yakin hapus?"; setTimeout(() => { del.dataset.confirm = ""; del.textContent = "Hapus"; }, 4000); return; }
@@ -860,32 +926,66 @@ td.num{padding-left:10px}
         if (!d.ok) { omsg(d.error || "Gagal menghapus.", true); return; }
         orders = orders.filter(o => o.kode !== kode); fillPoFilter(); renderOrders(); omsg(`${kode} dihapus.`);
       } catch (err) { omsg("Gagal menghapus. Cek koneksi.", true); }
+      return;
     }
+    if (open) { openOrder(open.dataset.open); return; }
+    if (e.target.closest("select, button, a, input")) return;
+    const card = e.target.closest("[data-card]");
+    if (card) openOrder(card.dataset.card);
+  });
+  $("#o-list").addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    const card = e.target.closest("[data-card]");
+    if (card && e.target === card) openOrder(card.dataset.card);
   });
 
-  // tombol di tab Invoice
-  $("#save-order").addEventListener("click", async () => {
+  // Simpan (tombol atas & bawah)
+  async function saveDetail() {
     const out = (t, w) => { const m = $("#out-msg"); m.className = "msg" + (w ? " warn" : ""); m.textContent = t; };
     if (!API) { out("Pesanan online belum tersambung (stockApi kosong).", true); return; }
-    if (!getPin()) { out("Isi PIN dulu di tab Pesanan atau Stok.", true); return; }
+    if (!getPin()) { out("Isi PIN dulu di tab Pesanan.", true); return; }
     const s = window.MadreInvoice.get();
     const items = (s.items || []).filter(it => it.name);
     if (!items.length) { out("Belum ada item.", true); return; }
+    if (s.isNew && orders.some(o => o.kode === s.no)) { out(`Kode ${s.no} sudah dipakai pesanan lain. Ganti kodenya dulu.`, true); return; }
     const prev = orders.find(o => o.kode === s.no);
     const status_bayar = s.status === "lunas" ? "Lunas" : s.status === "dp" ? "DP" : (prev && prev.status_bayar === "Klaim QRIS" ? "Klaim QRIS" : "Belum bayar");
-    out("Menyimpan pesanan…");
+    out("Menyimpan…");
+    $("#d-save").disabled = true;
     try {
       const d = await call({ action: "saveOrder", order: {
         kode: s.no, nama: s.name, wa: s.phone, cara_terima: s.ship, alamat: s.ship === "kurir" ? s.addr : "", catatan: s.note,
         items: items.map(it => ({ id: it.id, name: it.name, variant: it.variant || "", qty: it.qty, price: it.price })),
-        ongkir: s.ongkir, diskon: s.diskon, dp: s.status === "dp" ? s.dp : 0, status_bayar
+        ongkir: s.ongkir, diskon: s.diskon, dp: s.status === "dp" ? s.dp : 0, status_bayar, status_pesanan: s.stage || "Baru"
       } });
       if (!d.ok) { out(d.error || "Gagal menyimpan.", true); return; }
-      out(`Tersimpan di daftar pesanan (${d.kode}, total ${rpx(d.total)}).`);
-      if (oLoaded) loadOrders();
-    } catch (e) { out("Gagal menyimpan. Kalau baru update Code.gs, pastikan sudah Deploy → New version.", true); }
+      window.MadreInvoice.set({ isNew: false });
+      window.MadreInvoice.clean();
+      $("#d-back").dataset.confirm = ""; $("#d-back").textContent = "← Daftar pesanan";
+      out(`Tersimpan (${d.kode}, total ${rpx(d.total)}).`);
+      await loadOrders();
+      updateDetailHead();
+    } catch (e) { out("Gagal menyimpan. Cek koneksi, lalu coba lagi.", true); }
+    finally { $("#d-save").disabled = false; }
+  }
+  $("#save-order").addEventListener("click", saveDetail);
+  $("#d-save").addEventListener("click", saveDetail);
+
+  // Kirim ringkasan ke WA pembeli (gambar invoice dilampirkan manual)
+  $("#send-wa-buyer").addEventListener("click", () => {
+    const s = window.MadreInvoice.get();
+    let ph = String(s.phone || "").replace(/[^\d]/g, "");
+    if (ph.startsWith("0")) ph = "62" + ph.slice(1);
+    if (ph.startsWith("8")) ph = "62" + ph;
+    const text = encodeURIComponent(window.MadreInvoice.summary());
+    const url = ph.length >= 10 ? `https://wa.me/${ph}?text=${text}` : `https://wa.me/?text=${text}`;
+    const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+    const m = $("#out-msg"); m.className = "msg";
+    m.textContent = ph.length >= 10 ? "Chat WA dibuka. Lampirkan gambar invoice (Download PNG) di chat itu." : "No. WA pembeli kosong: pilih kontaknya di WhatsApp, lalu lampirkan gambar invoice.";
   });
-  show(location.hash.slice(1) || "invoice");
+
+  show(location.hash.slice(1) || "pesanan");
 }
 </script>
 

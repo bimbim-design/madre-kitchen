@@ -7,7 +7,6 @@ Website statis (HTML + CSS + JS biasa, tanpa build). Bisa dibuka langsung dengan
 | Apa | URL | Siapa yang pakai |
 |---|---|---|
 | Website pembeli | https://madre-kitchen.vercel.app | Pembeli |
-| Halaman admin: Invoice | https://madre-kitchen.vercel.app/admin.html#invoice | Admin |
 | Halaman admin: Pesanan | https://madre-kitchen.vercel.app/admin.html#pesanan | Admin (PIN) |
 | Halaman admin: Stok | https://madre-kitchen.vercel.app/admin.html#stok | Admin (PIN) |
 | Halaman admin: Status sistem | https://madre-kitchen.vercel.app/admin.html#status | Admin |
@@ -27,12 +26,12 @@ Ringkasan di mana setiap data disimpan, bentuk datanya, dan file yang perlu diub
 
 | Fitur | Sumber data | Diubah lewat | Dibaca oleh |
 |---|---|---|---|
-| QRIS | `SITE.qris` di [data/products.js](data/products.js) | Edit file + commit | Invoice di `admin.html` |
+| QRIS | `SITE.qris` di [data/products.js](data/products.js) | Edit file + commit | Invoice di detail pesanan (`admin.html`) |
 | Template chat WhatsApp | Kode di [app.js](app.js) (`message()`) + `SITE` di products.js | Edit file + commit | Keranjang di `index.html` |
 | List produk & foto | `PRODUCTS` di [data/products.js](data/products.js) + folder [images/products/](images/products) | Edit file / upload foto + commit | Katalog, keranjang, invoice, tab Stok |
 | Manajemen stok | Google Sheet tab **Stok** (via Apps Script) | Admin → tab **Stok** (PIN) atau edit Sheet langsung | Katalog (badge Ready/PO/Habis) |
 | Riwayat pesanan | Google Sheet tab **Pesanan** (via Apps Script) | Otomatis dari keranjang + admin → tab **Pesanan** | Admin → tab Pesanan |
-| Template invoice | Kode di [admin.html](admin.html) + `SITE.payment`, `SITE.qris` | Edit file + commit | Admin → tab **Invoice** |
+| Template invoice | Kode di [admin.html](admin.html) + `SITE.payment`, `SITE.qris` | Edit file + commit | Admin → **Pesanan** → klik pesanan |
 
 ### 1. QRIS
 
@@ -149,7 +148,7 @@ Link dibuat dengan format `https://wa.me/<SITE.whatsapp>?text=<pesan>`. Nomor di
 
 ### 5. Template invoice
 
-- **Lokasi:** tab **Invoice** di [admin.html](admin.html). Isinya dari pesan WA yang ditempel atau dari tab **Pesanan** (tombol Invoice).
+- **Lokasi:** detail pesanan di [admin.html](admin.html): tab **Pesanan** → klik satu pesanan. Form (pembeli, item, ongkir, diskon, DP, status bayar, tahap) dan pratinjau invoice ada di satu layar. Untuk pesanan dari chat biasa: **+ Pesanan manual** → **Tempel pesan WA**.
 - **Sumber tiap bagian invoice:**
 
   | Bagian | Sumber |
@@ -163,8 +162,8 @@ Link dibuat dengan format `https://wa.me/<SITE.whatsapp>?text=<pesan>`. Nomor di
   | Rekening | `SITE.payment` (`bank`, `accountName`, `accountNumber`, `note`), disembunyikan kalau masih placeholder |
 
 - **Status bayar di invoice:** Belum bayar / DP (tampil "Sudah dibayar" dan "Sisa bayar") / Lunas (blok pembayaran disembunyikan).
-- **Output:** Download PNG (html2canvas dari cdnjs), Simpan PDF (print A5), Copy ringkasan teks.
-- **Simpan ke daftar pesanan:** menulis ke tab **Pesanan** di Sheet (`action: "saveOrder"`, butuh PIN).
+- **Output:** Download PNG (html2canvas dari cdnjs), Simpan PDF (print A5), Copy ringkasan teks, **Kirim ke WA pembeli** (buka chat ke no. WA pembeli berisi ringkasan; gambar invoice dilampirkan manual).
+- **Simpan:** menulis ke tab **Pesanan** di Sheet (`action: "saveOrder"`, butuh PIN), termasuk tahap pesanan.
 - **Kolom tab Pesanan:** `kode, waktu, sumber (web/admin), nama, wa, cara_terima, alamat, items, items_json, subtotal, ongkir, diskon, total, dp, status_bayar, status_pesanan, metode_bayar, catatan, diubah`. Tahap pesanan: Baru → Diproses → Siap → Selesai / Batal.
 
 
@@ -255,12 +254,11 @@ variants: [
 
 Satu halaman untuk istri, tiga tab:
 
-- **Invoice**: tempel pesan WA pembeli, isi ongkir/status, lalu download invoice PNG/PDF lengkap dengan QRIS.
-- **Pesanan**: riwayat pesanan (otomatis dari website + yang disimpan dari Invoice), ubah status bayar/tahap, rekap produksi per PO. Butuh PIN.
-- **Stok**: atur status tiap produk (Ready / PO / Habis) dengan PIN.
+- **Pesanan** (PIN): daftar pesanan (otomatis dari website + pesanan manual), filter per PO, ringkasan uang masuk, rekap produksi. **Klik satu pesanan** untuk membuka detailnya: edit data & item, isi ongkir/diskon/DP, ubah status bayar dan tahap, lalu Simpan, Download PNG/PDF invoice, atau Kirim ke WA pembeli. Tombol **+ Pesanan manual** untuk pesanan dari chat biasa.
+- **Stok** (PIN): atur status tiap produk (Ready / PO / Habis).
 - **Status sistem**: cek QRIS, rekening, dan koneksi stok.
 
-Alamat lama `/invoice.html` otomatis diarahkan ke `/admin.html`.
+Alamat lama `/invoice.html` dan `admin.html#invoice` otomatis diarahkan ke tab Pesanan.
 
 ## 5. Setup stok online (Google Sheets + Apps Script, gratis)
 
