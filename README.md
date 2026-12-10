@@ -299,6 +299,14 @@ Status juga bisa diubah langsung di sheet (kolom `status`: `ready`, `po`, atau `
 
 **Setiap kali `apps-script/Code.gs` berubah:** tempel ulang di Apps Script → Save → Deploy → Manage deployments → pensil → Version: **New version** → Deploy.
 
+## Loading state
+
+- **File:** [loader.css](loader.css) + logo SVG per huruf yang ditempel langsung di `index.html` dan `admin.html` (tanpa library, ±10 KB setelah dikompres).
+- **Splash:** website pembeli (krem, sekali per sesi browser) dan admin (oranye, tiap dibuka). Tampil minimal 0,6 detik, maksimal 1,5 detik, lalu fade out 0,3 detik. Kalau data Google belum datang setelah 1,5 detik, splash tetap hilang dan bagian yang belum siap menampilkan loading kecil.
+- **Loading kecil di admin:** bunga pink berputar + kartu skeleton di daftar Pesanan dan Produk, tombol Simpan/Masuk/Salin/Pindahin foto, dan Status sistem.
+- **Atur durasi:** ubah angka `600` (minimal) dan `1500` (maksimal) di script splash pada `index.html`/`admin.html`.
+- HP dengan pengaturan "kurangi gerakan" otomatis mendapat animasi yang lebih halus.
+
 ## Cara kerja order
 
 Pengunjung menambah menu ke keranjang. Tombol **Kirim pesanan via WhatsApp** membuka chat ke nomor admin dengan pesan otomatis berisi daftar pesanan, total, nama, dan catatan. Website ini tidak memproses pembayaran.
