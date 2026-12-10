@@ -127,19 +127,27 @@ details.card[open] summary{margin-bottom:12px}
 .wrap-admin.wide{max-width:1100px}
 .o-pin{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
 .o-pin label{flex:1;min-width:180px}
-.o-filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px}
-@media (max-width:760px){.o-filters{grid-template-columns:1fr 1fr}.o-filters label:first-child{grid-column:1/-1}}
-.o-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-@media (max-width:760px){.o-summary{grid-template-columns:1fr 1fr}}
-.o-summary div{background:var(--paper);border:2.5px solid var(--ink);border-radius:16px;padding:14px;box-shadow:4px 4px 0 var(--ink)}
-.o-summary small{display:block;color:var(--muted);font-weight:700;font-size:12px}
-.o-summary b{font:400 24px/1.1 var(--display);white-space:nowrap}
+.o-wrap{gap:14px;padding-top:16px}
+.o-head{display:grid;gap:10px}
+.o-titlebar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.o-titlebar h2{font-size:28px}
+.o-filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px}
+.o-filters input,.o-filters select{padding:8px 12px;font-size:15px}
+@media (max-width:760px){.o-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.o-filters input{grid-column:1/-1}}
+.o-summary{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.o-summary div{flex:1 0 auto;min-width:120px;background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:8px 12px}
+.o-summary small{display:block;color:var(--muted);font-weight:700;font-size:11px}
+.o-summary b{font:400 18px/1.2 var(--display);white-space:nowrap}
+.o-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.o-side{position:sticky;top:84px}
+.o-side .card{box-shadow:4px 4px 0 var(--ink)}
+@media (max-width:900px){.o-grid{grid-template-columns:1fr}.o-side{position:static;order:-1}}
 .rekap{width:100%;border-collapse:collapse}
 .rekap th{font-size:12px;color:var(--muted);text-align:left;padding:0 0 6px;border-bottom:2px solid var(--ink)}
 .rekap td{padding:8px 0;border-bottom:1.5px dashed var(--line)}
 .rekap .num{text-align:right;font-weight:700;white-space:nowrap}
-.o-list{display:grid;gap:12px}
-.ocard{background:var(--paper);border:2.5px solid var(--ink);border-radius:16px;padding:14px 16px;display:grid;gap:8px;box-shadow:4px 4px 0 var(--ink)}
+.o-list{display:grid;gap:10px}
+.ocard{background:var(--paper);border:2.5px solid var(--ink);border-radius:14px;padding:12px 14px;display:grid;gap:6px;box-shadow:3px 3px 0 var(--ink)}
 .ocard.batal{opacity:.55}
 .ocard-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
 .ocard-top b{font-size:16px}
@@ -340,16 +348,13 @@ details.card[open] summary{margin-bottom:12px}
 </section>
 
 <section id="tab-pesanan" data-panel="pesanan" role="tabpanel" aria-labelledby="t-pesanan" hidden>
-  <div class="wrap-admin wide">
-    <div class="card stack">
-      <div class="stok-head">
-        <div>
-          <h2>Daftar pesanan</h2>
-          <p class="hint">Pesanan dari website tercatat otomatis (tahap <b>Baru</b>). Klik pesanan untuk isi ongkir, ubah status, dan bikin invoice.</p>
-        </div>
+  <div class="wrap-admin wide o-wrap">
+    <div class="o-head">
+      <div class="o-titlebar">
+        <h2>Pesanan</h2>
         <div class="actions">
           <button type="button" class="btn btn-sm btn-ink" id="o-new">+ Pesanan manual</button>
-          <button type="button" class="btn btn-sm" id="o-reload">Muat ulang</button>
+          <button type="button" class="btn btn-sm" id="o-reload" aria-label="Muat ulang daftar">Muat ulang</button>
         </div>
       </div>
       <p class="warnbox" id="o-warn" hidden></p>
@@ -358,28 +363,30 @@ details.card[open] summary{margin-bottom:12px}
         <button type="button" class="btn btn-ink" id="o-unlock">Buka daftar</button>
       </div>
       <div class="o-filters">
-        <label>Cari<input id="o-q" type="search" placeholder="Nama, kode, atau produk"></label>
-        <label>PO<select id="o-po"></select></label>
-        <label>Tahap<select id="o-stage">
-          <option value="aktif">Aktif (belum selesai)</option><option value="">Semua</option>
+        <input id="o-q" type="search" placeholder="Cari nama, kode, produk" aria-label="Cari pesanan">
+        <select id="o-po" aria-label="Filter PO"></select>
+        <select id="o-stage" aria-label="Filter tahap">
+          <option value="aktif">Aktif</option><option value="">Semua tahap</option>
           <option>Baru</option><option>Diproses</option><option>Siap</option><option>Selesai</option><option>Batal</option>
-        </select></label>
-        <label>Bayar<select id="o-pay">
-          <option value="">Semua</option><option>Belum bayar</option><option>Klaim QRIS</option><option>DP</option><option>Lunas</option>
-        </select></label>
+        </select>
+        <select id="o-pay" aria-label="Filter pembayaran">
+          <option value="">Semua bayar</option><option>Belum bayar</option><option>Klaim QRIS</option><option>DP</option><option>Lunas</option>
+        </select>
       </div>
+      <div class="o-summary" id="o-summary"></div>
       <p class="msg" id="o-msg" role="status"></p>
     </div>
 
-    <div class="o-summary" id="o-summary"></div>
-
-    <div class="card stack" id="o-rekap-card" hidden>
-      <h2>Rekap produksi</h2>
-      <p class="hint">Total yang perlu dibuat dari pesanan yang tampil (tanpa yang Batal).</p>
-      <table class="rekap"><thead><tr><th>Produk</th><th class="num">Jumlah</th></tr></thead><tbody id="o-rekap"></tbody></table>
+    <div class="o-grid">
+      <div class="o-list" id="o-list"></div>
+      <aside class="o-side">
+        <details class="card" id="o-rekap-card" hidden>
+          <summary><h2>Rekap produksi</h2></summary>
+          <p class="hint">Total yang perlu dibuat dari pesanan yang tampil (tanpa yang Batal).</p>
+          <table class="rekap"><thead><tr><th>Produk</th><th class="num">Jumlah</th></tr></thead><tbody id="o-rekap"></tbody></table>
+        </details>
+      </aside>
     </div>
-
-    <div class="o-list" id="o-list"></div>
   </div>
 </section>
 
@@ -807,7 +814,7 @@ details.card[open] summary{margin-bottom:12px}
       warn.hidden = true;
       fillPoFilter();
       renderOrders();
-      omsg(orders.length ? `${orders.length} pesanan dimuat.` : "Belum ada pesanan tercatat.");
+      omsg(orders.length ? "" : "Belum ada pesanan tercatat.");
     } catch (e) {
       omsg("Gagal memuat. Kalau baru update Code.gs, pastikan sudah Deploy → New version.", true);
     }
@@ -843,7 +850,9 @@ details.card[open] summary{margin-bottom:12px}
       agg[k] = (agg[k] || 0) + (Number(it.qty) || 0);
     }));
     const rows = Object.entries(agg).sort((a, b) => b[1] - a[1]);
-    $("#o-rekap-card").hidden = !rows.length;
+    const rk = $("#o-rekap-card");
+    if (rk.hidden && rows.length && !rk.dataset.init) { rk.open = window.innerWidth > 900; rk.dataset.init = "1"; }
+    rk.hidden = !rows.length;
     $("#o-rekap").innerHTML = rows.map(([k, n]) => `<tr><td>${esc(k)}</td><td class="num">× ${n}</td></tr>`).join("");
     // daftar
     $("#o-list").innerHTML = list.map(o => `
