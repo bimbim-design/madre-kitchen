@@ -483,6 +483,12 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
         <button type="button" class="btn btn-ink" id="p-migrate-go">Salin produk sekarang</button>
         <p class="msg" id="p-migrate-msg" role="status"></p>
       </div>
+      <div class="card stack migrate" id="p-photos" hidden>
+        <h3>Pindahin foto ke Google Drive</h3>
+        <p class="hint"><b id="p-photos-n">0</b> produk masih pakai foto dari GitHub. Upload ke folder "Madre Kitchen - Foto Produk" supaya semua foto dikelola dari Drive. Data produk lain tidak berubah.</p>
+        <button type="button" class="btn btn-ink" id="p-photos-go">Pindahin foto ke Drive</button>
+        <p class="msg" id="p-photos-msg" role="status"></p>
+      </div>
       <div class="o-filters">
         <input id="p-q" type="search" placeholder="Cari produk" aria-label="Cari produk">
         <select id="p-group" aria-label="Filter kelompok"><option value="">Manis &amp; Asin</option><option value="manis">Manis</option><option value="asin">Asin</option></select>
@@ -875,6 +881,8 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
       $("#p-pin-box").hidden = true;
       $("#p-migrate").hidden = products.length > 0;
       $("#p-migrate-n").textContent = REPO.length;
+      const repoPhotos = products.filter(needsDrive);
+      $("#p-photos").hidden = !repoPhotos.length; $("#p-photos-n").textContent = repoPhotos.length;
       if (products.length) setCatalog(products.filter(p => p.visible !== false).concat(products.filter(p => p.visible === false)));
       renderProducts(); pmsg("");
     } catch (e) { pmsg("Gagal memuat. Cek koneksi, lalu Muat ulang.", true); }
@@ -1121,6 +1129,28 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
     m.textContent = `Selesai: ${ok} dari ${REPO.length} produk tersalin.` + (fail.length ? " Catatan: " + fail.join("; ") : "");
     b.disabled = false;
     pLoaded = false; await loadProducts();
+  });
+
+  /* --- pindahin foto lama (dari GitHub) ke Drive --- */
+  function needsDrive(p) { return !p.imageId && /^images\//.test(p.image || ""); }
+  $("#p-photos-go").addEventListener("click", async () => {
+    const b = $("#p-photos-go"), m = $("#p-photos-msg"), list = products.filter(needsDrive);
+    b.disabled = true; m.className = "msg";
+    let ok = 0; const fail = [];
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      m.textContent = `Upload ${i + 1}/${list.length}: ${p.name}…`;
+      try {
+        const up = await uploadPhoto(p.id, await repoToJpeg(p.image));
+        const d = await call({ action: "saveProduct", product: { ...p, variants: p.variants || [], image: up.url, imageId: up.id } });
+        if (d.ok) ok++; else fail.push(p.name + ": " + (d.error || "gagal"));
+      } catch (e) { fail.push(p.name + ": " + (e.message || "koneksi")); }
+    }
+    m.className = "msg" + (fail.length ? " warn" : "");
+    m.textContent = `Selesai: ${ok} dari ${list.length} foto pindah ke Drive.` + (fail.length ? " Gagal: " + fail.join("; ") : "");
+    b.disabled = false;
+    pLoaded = false; await loadProducts();
+    if (!fail.length) { $("#p-photos").hidden = false; }
   });
 
   /* ---------- Status sistem ---------- */
